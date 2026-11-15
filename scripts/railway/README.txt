@@ -1,0 +1,61 @@
+SHOCK MARKET — RAILWAY PACKAGE
+
+TOKEN / DATABASE SETTINGS
+Recommended: Railway > bot service > Variables:
+  DISCORD_BOT_TOKEN = paste your bot token here
+  DATABASE_URL = your PostgreSQL connection URL
+  BOT_LOG_CHANNEL_ID = optional private Discord text-channel ID for crash alerts
+
+Do not paste credentials in source code, GitHub, or chat.
+.env.example contains clearly marked placeholders.
+For private local use, copy .env.example to .env and fill it in.
+.env is ignored by Git. Railway Variables override .env.
+No real token or database data is included in this download.
+
+DEPLOY
+1. Extract this ZIP. Put its contents at the root of a private GitHub repository,
+   then connect that repository to a Railway service, or deploy the extracted
+   folder with Railway CLI (railway up).
+2. Railway detects package.json and installs dependencies. Start command:
+   npm start
+   Node 24 is specified in package.json. Sharp installs native binaries on Railway.
+3. Add the variables above. If adding Railway PostgreSQL, reference that database
+   service's DATABASE_URL from the bot service's Variables.
+4. If reusing an existing database, DO NOT run schema.sql.
+   For a NEW EMPTY PostgreSQL database ONLY, run schema.sql once in its SQL editor.
+   This creates tables; it does not migrate your old records or transcripts.
+5. Service > Settings:
+   - Serverless: OFF. Redeploy after changing it.
+   - Restart Policy: Always if your paid plan supports it.
+     Free/trial: On Failure, maximum 10 restarts.
+   - Replicas: 1.
+   - Optional deployment healthcheck: /api/healthz
+   - Turn off overlapping deploys where possible; only one copy should use
+     this bot token. Stop the old bot before switching hosts.
+6. Deploy and check logs for the bot connected/commands registered message.
+   Keep Discord Server Members and Message Content intents enabled.
+   For a new DB, configure the permanent private transcript log with /ticketsettings.
+
+RELIABILITY
+- Discord.js already sends Gateway heartbeats and attempts reconnection.
+- Every minute the runtime checks the actual local bot status. This is a health
+  watchdog, not a fake self-ping used to evade hosting sleep or billing.
+- After five continuous minutes without healthy Discord readiness, it logs the
+  problem and exits with code 1. Railway's configured policy restarts the service.
+- Uncaught exceptions, unhandled promise rejections and startup failures produce
+  a fatal Railway log, attempt an optional Discord alert, then exit with code 1.
+- For Discord alerts, set BOT_LOG_CHANNEL_ID and grant the bot View Channel and
+  Send Messages there. Alerts never ping anyone and omit sensitive error data.
+- SIGTERM/SIGINT are treated as intentional shutdowns, not crashes.
+- No program can predict every crash. Out-of-memory kills, power loss, blocked
+  event loops, platform outages, exhausted credits, or manual stops may prevent
+  a final log/alert or automatic restart. Use Railway monitoring for these.
+- A sleeping/stopped process cannot ping or restart itself. Keep Serverless OFF
+  for reliable Discord events. Always-on running consumes Railway resources.
+- If errors recur, fix credentials, permissions, schema, or resources; do not
+  rely on endless restarts to repair configuration.
+
+This package has not been deployed to Railway by the assistant.
+Current hosting docs:
+https://docs.railway.com/guides/restart-policy
+https://docs.railway.com/reference/app-sleeping

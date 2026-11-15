@@ -2,6 +2,15 @@
 
 A Discord bot for the Shock Market server. This is a working bot implementation, not a web dashboard or a Discord mockup. It runs alongside the existing health-check server.
 
+## Railway download
+
+Run `node scripts/export-discloud.mjs railway` to create `generated-artifacts/shock-market-railway.zip`.
+It includes the compiled bot, welcome background, `.env.example` token placeholders, database schema for a new empty PostgreSQL database, and Railway setup instructions.
+Put the token in Railway's private service Variables, not in source control. Keep Serverless off, use one replica, and enable Railway's restart policy.
+The Railway launcher logs fatal failures, optionally sends a no-ping alert to `BOT_LOG_CHANNEL_ID`, and exits nonzero so Railway can restart it.
+Its one-minute local readiness check requests a restart after five unhealthy minutes; it is not a way to bypass hosting sleep or billing.
+Sudden kills and infrastructure failures may prevent a final alert. The download neither deploys the service nor changes Railway's settings automatically.
+
 ## Connect the bot
 
 1. Create or open your bot application at https://discord.com/developers/applications.

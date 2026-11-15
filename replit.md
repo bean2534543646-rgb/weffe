@@ -46,7 +46,9 @@ Welcome/leave messages and deal posts must not ping customers. When a new ticket
 
 - Discord's user OAuth connector cannot log in a gateway bot. A bot token and privileged Server Members / Message Content intents are required.
 - Run only one gateway process per bot token.
-- Use Reserved VM hosting, not Autoscale: the Discord gateway needs a continuous connection. The welcome asset resolves relative to the bundled server, independent of the production working directory.
+- The user now plans to host on Railway. Use the Railway export instructions (Serverless off, one replica, restart policy enabled). For Replit hosting only, use Reserved VM, not Autoscale: the Discord gateway needs a continuous connection.
+- `node scripts/export-discloud.mjs railway` creates the Railway download with private token placeholders, a health watchdog, and fatal-error logging. Credentials must not be embedded in downloads.
+- The welcome asset resolves relative to the bundled server, independent of the production working directory.
 - No Discord actions have been verified live without a configured bot token.
 
 ## Pointers

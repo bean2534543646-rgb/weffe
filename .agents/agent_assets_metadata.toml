@@ -14,3 +14,17 @@ mtime_ms = 1794759105245
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:d40c28fd-26e4-4445-8d09-8a509ba0968e/15d43de8-5a47-47ae-9088-839bccb63ca7/92831ba5-f0a6-4cd7-a31d-6235a1de21a4"
 storage_version_token = "1794759113986580"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "kBusCV2FBoNeoi73gKYL9"
+uri = "file://generated-artifacts/shock-market-railway.zip"
+type = "unspecified"
+title = "Shock Market — Railway package"
+description = "Includes a token placeholder, Railway setup instructions, health watchdog, safe crash logging, and optional Discord crash alerts."
+logical_id = "809a2040-fef5-4326-ae55-a828caff2aa5"
+content_hash = "sha256:dd0da293dfcb9d957d9e13a973df5b5a49300f2f304105148ab52c89d209532d"
+size = 1291574
+mtime_ms = 1794762124239
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:d40c28fd-26e4-4445-8d09-8a509ba0968e/809a2040-fef5-4326-ae55-a828caff2aa5/e40f280b-0c14-4d56-86e1-6049589fdb0f"
+storage_version_token = "1794762135584419"
+content_type = "application/octet-stream"
