@@ -38,7 +38,7 @@ The server owner or members with owner role `1546617510936445008` can use:
 | `$changebanner` + attached image | Changes the bot's own banner. Attach the image to the same message as the command. |
 | `/vouchformat user: product: price: payment:` | Generates the copyable vouch message in the current channel. Seller choices are limited to `1532181198770536480` and `656661991397785612`. Choice labels show names when available, but the generated text uses the selected seller's stable `<@ID>` reference. The bot's template does not ping anyone. |
 | `/deal-approved buyer: product: payment: payment-info: amount: image: [seller:]` | Posts a green Deal Approved embed in the configured deal channel. Seller defaults to the command user. An image is required. |
-| `/say [text:]` | Sends text without changing its Markdown. Leave text empty for a multiline editor. Mentions are deliberately suppressed. |
+| `/say [text:]` | Always opens a multiline editor. Paste raw Markdown there to preserve line breaks, blank lines, headings and spacing. Optional text pre-fills the draft for review; inline slash inputs can flatten pasted newlines. Sends the submitted text unchanged, with mentions suppressed. |
 | `$tospanel` or `/tospanel` | Posts the supplied terms and additional purchase warning in the configured terms channel. Splits at paragraph boundaries to fit Discord's limit. |
 | `$ticketpanel` or `/ticketpanel` | Posts the dark-blue Shock Market category panel in the current channel. |
 | `/ticketsettings transcripts:` | Sets the private transcript-log channel. |

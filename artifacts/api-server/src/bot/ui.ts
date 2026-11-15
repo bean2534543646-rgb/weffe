@@ -51,12 +51,15 @@ export function ticketPanel(guild: Guild) {
   };
 }
 
-export function modal(id: string, title: string, fields: { id: string; label: string; paragraph?: boolean; max?: number }[]) {
+export function modal(id: string, title: string, fields: { id: string; label: string; paragraph?: boolean; max?: number; value?: string }[]) {
   return new ModalBuilder().setCustomId(id).setTitle(title).addComponents(
-    fields.map(f => new ActionRowBuilder<TextInputBuilder>().addComponents(
-      new TextInputBuilder().setCustomId(f.id).setLabel(f.label).setStyle(f.paragraph ? TextInputStyle.Paragraph : TextInputStyle.Short)
-        .setMaxLength(f.max ?? 300).setRequired(true)
-    ))
+    fields.map(f => {
+      const input = new TextInputBuilder().setCustomId(f.id).setLabel(f.label)
+        .setStyle(f.paragraph ? TextInputStyle.Paragraph : TextInputStyle.Short)
+        .setMaxLength(f.max ?? 300).setRequired(true);
+      if (f.value !== undefined) input.setValue(f.value);
+      return new ActionRowBuilder<TextInputBuilder>().addComponents(input);
+    })
   );
 }
 

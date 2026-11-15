@@ -21,8 +21,8 @@ export const commands = [
     .addStringOption(o => o.setName("amount").setDescription("Quantity, e.g. 1x").setMaxLength(100).setRequired(true))
     .addAttachmentOption(o => o.setName("image").setDescription("Image (required)").setRequired(true))
     .addUserOption(o => o.setName("seller").setDescription("Seller; defaults to yourself")),
-  new SlashCommandBuilder().setName("say").setDescription("Owner: send a message preserving its formatting")
-    .addStringOption(o => o.setName("text").setDescription("Message; omit to open a multiline editor").setMaxLength(2000)),
+  new SlashCommandBuilder().setName("say").setDescription("Owner: open a multiline editor preserving message formatting")
+    .addStringOption(o => o.setName("text").setDescription("Optional draft; review line breaks in the editor before sending").setMaxLength(2000)),
   new SlashCommandBuilder().setName("ticketsettings").setDescription("Owner: set the private ticket transcript channel")
     .addChannelOption(o => o.setName("transcripts").setDescription("Private staff-only log channel")
       .addChannelTypes(ChannelType.GuildText).setRequired(true)),

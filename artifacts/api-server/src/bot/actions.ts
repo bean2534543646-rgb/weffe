@@ -53,8 +53,13 @@ export async function slashCommand(i: ChatInputCommandInteraction) {
     return i.editReply({ content: saved ? "Saved ticket transcript." : "Current ticket transcript.", files: [transcriptFile(html, channel.id)] });
   }
   const member = await owner(i);
-  if (i.commandName === "say" && !i.options.getString("text")) {
-    return i.showModal(modal("sm:say", "Send a message", [{ id: "text", label: "Message — formatting is preserved", paragraph: true, max: 2000 }]));
+  if (i.commandName === "say") {
+    // Discord's inline slash input can flatten pasted newlines. Always let the
+    // owner paste/review the raw Markdown in a paragraph field before sending.
+    return i.showModal(modal("sm:say", "Paste your formatted message", [{
+      id: "text", label: "Paste text here — keep your line breaks",
+      paragraph: true, max: 2000, value: i.options.getString("text") || undefined,
+    }]));
   }
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   if (i.commandName === "changepfp" || i.commandName === "changerbanner") {
@@ -62,11 +67,6 @@ export async function slashCommand(i: ChatInputCommandInteraction) {
     const image = await uploadedImage(i.options.getAttachment("image", true), isAvatar ? "avatar" : "banner");
     await i.client.user.edit(isAvatar ? { avatar: image } : { banner: image });
     return i.editReply(`Bot ${isAvatar ? "profile picture" : "banner"} updated. Discord may take a moment to show it.`);
-  }
-  if (i.commandName === "say") {
-    const channel = await textChannel(i.guild, i.channelId);
-    await channel.send({ content: i.options.getString("text", true), allowedMentions: noMentions });
-    return i.editReply("Message sent.");
   }
   if (i.commandName === "vouchformat") {
     const sellerId = i.options.getString("user", true);
