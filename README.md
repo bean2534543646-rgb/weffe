@@ -27,7 +27,7 @@ The server owner or members with owner role `1546617510936445008` can use:
 | `/changerbanner image:` | Changes the bot's own banner. Spelling follows the requested command. |
 | `$changepfp` + attached image | Changes the bot's own avatar. Attach the image to the same message as the command. |
 | `$changebanner` + attached image | Changes the bot's own banner. Attach the image to the same message as the command. |
-| `/vouchformat user: product: price: payment:` | Generates the copyable vouch message in the current channel. Seller choices are limited to `1532181198770536480` and `656661991397785612`; their names are resolved when online. |
+| `/vouchformat user: product: price: payment:` | Generates the copyable vouch message in the current channel. Seller choices are limited to `1532181198770536480` and `656661991397785612`. Choice labels show names when available, but the generated text uses the selected seller's stable `<@ID>` reference. The bot's template does not ping anyone. |
 | `/deal-approved buyer: product: payment: payment-info: amount: image: [seller:]` | Posts a green Deal Approved embed in the configured deal channel. Seller defaults to the command user. An image is required. |
 | `/say [text:]` | Sends text without changing its Markdown. Leave text empty for a multiline editor. Mentions are deliberately suppressed. |
 | `$tospanel` or `/tospanel` | Posts the supplied terms and additional purchase warning in the configured terms channel. Splits at paragraph boundaries to fit Discord's limit. |

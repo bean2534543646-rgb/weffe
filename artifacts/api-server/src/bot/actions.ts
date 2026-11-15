@@ -71,10 +71,8 @@ export async function slashCommand(i: ChatInputCommandInteraction) {
   if (i.commandName === "vouchformat") {
     const sellerId = i.options.getString("user", true);
     if (!(config.vouchUsers as readonly string[]).includes(sellerId)) throw new Error("Choose one of the configured sellers.");
-    const seller = await i.client.users.fetch(sellerId);
-    const name = (await i.guild.members.fetch(sellerId).catch(() => null))?.displayName ?? seller.username;
     const clean = (s: string) => s.replace(/`/g, "'").replace(/[\r\n]/g, " ");
-    const sentence = `+rep ${clean(name)} bought ${clean(i.options.getString("product", true))} for ${clean(i.options.getString("price", true))} ${clean(i.options.getString("payment", true))}.`;
+    const sentence = `+rep <@${sellerId}> bought ${clean(i.options.getString("product", true))} for ${clean(i.options.getString("price", true))} ${clean(i.options.getString("payment", true))}.`;
     const channel = await textChannel(i.guild, i.channelId);
     await channel.send({
       content: `**- \`\`${sentence}\`\`**\n\nPlease put this in https://discord.com/channels/${config.guildId}/${config.vouchChannelId}\n\n-# copy past **THX${emojiText(i.guild, "c_happyflower")}**`,
