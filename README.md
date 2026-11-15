@@ -78,7 +78,7 @@ Ticket channels are private to the customer, staff, owners, and bot. Opening a t
 
 ### AI support in Other and Problem Report
 
-- Add a free-tier `GEMINI_API_KEY` privately to Railway Variables (from https://aistudio.google.com/api-keys). A valid key enables assistance by default; `AI_ASSISTANCE_ENABLED=false` explicitly disables it. The bot uses the direct Gemini Developer API with `gemini-3.8-flash`, not Replit credits, and has no paid-provider fallback. Keep the Google project on its free tier; provider quotas apply and adding a key from a paid project does not make that project free.
+- Add a free-tier `GEMINI_API_KEY` privately to Railway Variables (from https://aistudio.google.com/api-keys). A valid key enables assistance by default; `AI_ASSISTANCE_ENABLED=false` explicitly disables it. The bot uses the direct Gemini Developer API with `gemini-3.5-flash-lite`, not Replit credits, and has no paid-provider fallback. Keep the Google project on its free tier; provider quotas apply and adding a key from a paid project does not make that project free.
 - Replies use simple wording, aim for one or two sentences, and are capped at 50 words / 320 characters before posting.
 - The introduction identifies AI and discloses that recent customer text and initial ticket details go to Google Gemini; free-tier content may improve Google's products. At most eight recent customer/AI messages are used; staff messages and attachments are excluded. Common secret formats are redacted on a best-effort basis. Do not send credentials.
 - Answers explain known terms and general troubleshooting, not prices, stock, payment verification, refunds, deliveries, or staff decisions.

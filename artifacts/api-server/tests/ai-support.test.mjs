@@ -80,7 +80,7 @@ test("normal customer question calls AI, excludes staff text, and never pings", 
   const t = setup();
   await ai.handleAiMessage(t.message("How do I change my avatar?"));
   assert.equal(t.requests.length, 1);
-  assert.equal(t.requests[0].model, "gemini-3.8-flash");
+  assert.equal(t.requests[0].model, "gemini-3.5-flash-lite");
   assert.equal(JSON.stringify(t.requests).includes("PRIVATE_STAFF_MESSAGE"), false);
   assert.match(t.sends[0].content, /Try Discord/);
   assert.deepEqual(t.sends[0].allowedMentions, { parse: [] });

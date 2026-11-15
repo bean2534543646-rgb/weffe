@@ -63,7 +63,7 @@ https://docs.railway.com/guides/restart-policy
 https://docs.railway.com/reference/app-sleeping
 
 AI SUPPORT
-The AI uses the direct Gemini Developer API (gemini-3.8-flash), not OpenAI or
+The AI uses the direct Gemini Developer API (gemini-3.5-flash-lite), not OpenAI or
 Replit credits. Get a free-tier key: https://aistudio.google.com/api-keys
 Keep the Google project on its free tier; free models have usage quotas.
 If the key belongs to a paid project, that project's billing still applies.

@@ -4,7 +4,7 @@ import { parseAiReply } from "./ai-policy";
 
 // This is the direct Gemini Developer API, not the paid Replit proxy.
 // Free-tier availability/quotas are controlled by the user's Google project.
-export const supportModel = "gemini-3.8-flash";
+export const supportModel = "gemini-3.5-flash-lite";
 export const aiConfigured = () => process.env.AI_ASSISTANCE_ENABLED !== "false" &&
   Boolean(process.env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY.startsWith("PASTE_"));
 
