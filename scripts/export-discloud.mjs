@@ -28,6 +28,7 @@ for (const name of await readdir(path.join(root, "scripts", host))) {
 }
 
 const sharpPackage = JSON.parse(await readFile(path.join(root, "artifacts/api-server/node_modules/sharp/package.json"), "utf8"));
+const geminiPackage = JSON.parse(await readFile(path.join(root, "artifacts/api-server/node_modules/@google/genai/package.json"), "utf8"));
 await writeFile(path.join(staging, "package.json"), JSON.stringify({
   name: "shock-market-discord-bot",
   version: "1.0.0",
@@ -35,7 +36,7 @@ await writeFile(path.join(staging, "package.json"), JSON.stringify({
   type: "module",
   engines: { node: "24.x" },
   scripts: { start: "node start.mjs" },
-  dependencies: { sharp: sharpPackage.version },
+  dependencies: { sharp: sharpPackage.version, "@google/genai": geminiPackage.version },
 }, null, 2) + "\n");
 if (host === "discloud") {
   await writeFile(path.join(staging, "discloud.config"),

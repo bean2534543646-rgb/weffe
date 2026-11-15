@@ -1,6 +1,17 @@
 export const AI_PREFIX = "**Shock AI**";
 export const AI_STATE = "AI assistance";
 
+export function shortAiReply(text: string) {
+  const clean = redactSupportText(text).replace(/\s+/g, " ").trim();
+  const limited = clean.split(" ").slice(0, 50).join(" ").slice(0, 320);
+  if (limited === clean) return clean;
+  // Prefer a complete sentence. Otherwise cut at a word boundary, never mid-word.
+  const end = [...limited.matchAll(/[.!?](?=\s|$)/g)].at(-1)?.index;
+  if (end !== undefined && end >= 8) return limited.slice(0, end + 1);
+  const space = limited.lastIndexOf(" ");
+  return space < 0 ? "Please describe the problem briefly so I can help." : limited.slice(0, space).trimEnd() + "…";
+}
+
 export function needsOwner(text: string) {
   return /\b(owner|human|real person|manager|refund|chargeback|scam(?:med)?|dispute|payment (?:missing|failed|not received)|paid but|never received|account (?:stolen|hacked)|staff please)\b/i.test(text);
 }
@@ -23,7 +34,7 @@ export function parseAiReply(raw: string): { reply: string; needsOwner: boolean 
       typeof value.reply !== "string" || typeof value.needs_owner !== "boolean" || !value.reply.trim()) {
     throw new Error("Invalid AI response");
   }
-  return { reply: redactSupportText(value.reply).slice(0, 1600), needsOwner: value.needs_owner };
+  return { reply: shortAiReply(value.reply), needsOwner: value.needs_owner };
 }
 
 export function createAiBudget() {

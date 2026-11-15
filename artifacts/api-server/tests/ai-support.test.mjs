@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { PgDialect } from "drizzle-orm/pg-core";
 
-// Exercise real orchestration with fake Discord/DB/OpenAI adapters; no live API,
+// Exercise real orchestration with fake Discord/DB/Gemini adapters; no live API,
 // customer messages, role pings or production database are used.
 const schemaPath = new URL("../../../lib/db/src/schema/shock.ts", import.meta.url).pathname;
 const mocks = {
-  openai: `export default class {
-    chat = { completions: { create: async request => {
+  "@google/genai": `export class GoogleGenAI {
+    models = { generateContent: async request => {
       const t=globalThis.__supportTest; t.requests.push(request);
       if(t.providerError) throw new Error("PRIVATE_PROVIDER_ERROR");
-      return {choices:[{message:{content:JSON.stringify(t.answer)}}]};
-    }}};
+      return {text:JSON.stringify(t.answer)};
+    }};
   }`,
   "@workspace/db": `export {shockTickets} from ${JSON.stringify(schemaPath)};
     export const db = {
@@ -33,7 +33,7 @@ const result = await build({
   plugins: [{
     name: "support-test-adapters",
     setup(builder) {
-      builder.onResolve({ filter: /^(openai|@workspace\/db|\.\/ui|\.\.\/lib\/logger)$/ },
+      builder.onResolve({ filter: /^(@google\/genai|@workspace\/db|\.\/ui|\.\.\/lib\/logger)$/ },
         args => ({ path: args.path, namespace: "mock" }));
       builder.onLoad({ filter: /.*/, namespace: "mock" },
         args => ({ contents: mocks[args.path], loader: "js", resolveDir: process.cwd() }));
@@ -44,7 +44,7 @@ const ai = await import(`data:text/javascript;base64,${Buffer.from(result.output
 let sequence = 0;
 function setup(category = "other") {
   process.env.AI_ASSISTANCE_ENABLED = "true";
-  process.env.OPENAI_API_KEY = "test-key-never-sent";
+  process.env.GEMINI_API_KEY = "test-key-never-sent";
   const t = globalThis.__supportTest = {
     ticket: { id: `test-${++sequence}`, category, userId: "customer", guildId: "1546266739057234002",
       status: "open", claimedBy: null, details: {} },
@@ -80,6 +80,7 @@ test("normal customer question calls AI, excludes staff text, and never pings", 
   const t = setup();
   await ai.handleAiMessage(t.message("How do I change my avatar?"));
   assert.equal(t.requests.length, 1);
+  assert.equal(t.requests[0].model, "gemini-3.8-flash");
   assert.equal(JSON.stringify(t.requests).includes("PRIVATE_STAFF_MESSAGE"), false);
   assert.match(t.sends[0].content, /Try Discord/);
   assert.deepEqual(t.sends[0].allowedMentions, { parse: [] });
@@ -123,8 +124,28 @@ test("provider errors and model uncertainty hand off instead of inventing answer
 });
 test("missing API configuration explicitly hands off, with no pretend AI response", async () => {
   const t = setup();
-  delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   await ai.handleAiMessage(t.message("Hello"));
   assert.equal(t.requests.length, 0);
   assert.match(t.sends[0].content, /unavailable/);
+});
+test("long model output is shortened before posting to Discord", async () => {
+  const t = setup();
+  t.answer.reply = "Open Discord settings. " + "This is an unnecessarily long explanation. ".repeat(40);
+  await ai.handleAiMessage(t.message("How do I change my avatar?"));
+  const reply = t.sends[0].content.replace("**Shock AI**\n", "");
+  assert.ok(reply.length <= 320);
+  assert.ok(reply.split(/\s+/).length <= 50);
+});
+test("Gemini is enabled by a key without requiring an extra enable flag", async () => {
+  const t = setup();
+  delete process.env.AI_ASSISTANCE_ENABLED;
+  await ai.handleAiMessage(t.message("How do I change my avatar?"));
+  assert.equal(t.requests.length, 1);
+});
+test("explicitly disabling assistance never calls Gemini", async () => {
+  const t = setup();
+  process.env.AI_ASSISTANCE_ENABLED = "false";
+  await ai.handleAiMessage(t.message("Hello"));
+  assert.equal(t.requests.length, 0);
 });

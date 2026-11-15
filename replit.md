@@ -42,6 +42,8 @@ Owner-only avatar/banner updates, formatted speech, vouch templates, approved-de
 
 Welcome messages must ping the joining member only; leave messages and deal posts must not ping customers. When a new ticket opens, intentionally ping its creator and the configured staff role, but nobody else. AI assistance belongs only in Other and Problem Report tickets and must ping the owner role when an owner is needed. Preserve `/say` formatting. Use supplied Shock Market branding, not S2L or seasonal branding.
 
+The user wants free-tier AI, not paid OpenAI/Replit credits, and short, easy-to-understand replies. Use direct Gemini Developer API with a free-tier key, no paid-provider fallback, and concise replies capped at 50 words / 320 characters.
+
 ## Gotchas
 
 - Discord's user OAuth connector cannot log in a gateway bot. A bot token and privileged Server Members / Message Content intents are required.

@@ -40,3 +40,15 @@ test("global budget applies across tickets", () => {
   assert.equal(allow("another", 1000), false);
   assert.equal(allow("another", 601000), true);
 });
+test("short replies remain unchanged and long replies end at a sentence when possible", () => {
+  assert.equal(policy.shortAiReply("Open your settings. Tap Edit Profile."), "Open your settings. Tap Edit Profile.");
+  const text = policy.shortAiReply("Open your settings. " + "word ".repeat(200));
+  assert.equal(text, "Open your settings.");
+});
+test("output cannot exceed 50 words or 320 characters", () => {
+  for (const raw of ["word ".repeat(200), "abcdefgh ".repeat(200), "x".repeat(2000)]) {
+    const text = policy.shortAiReply(raw);
+    assert.ok(text.length <= 320);
+    assert.ok(text.split(/\s+/).length <= 50);
+  }
+});

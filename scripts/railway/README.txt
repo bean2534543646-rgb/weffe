@@ -6,8 +6,7 @@ Recommended: Railway > bot service > Variables:
   DATABASE_URL = your PostgreSQL connection URL
   BOT_LOG_CHANNEL_ID = optional private Discord text-channel ID for crash alerts
   AI_ASSISTANCE_ENABLED = true
-  OPENAI_API_KEY = your OpenAI API key (billed by OpenAI)
-  OPENAI_MODEL = gpt-5-mini (optional override)
+  GEMINI_API_KEY = your free-tier Google AI Studio API key
 
 Do not paste credentials in source code, GitHub, or chat.
 .env.example contains clearly marked placeholders.
@@ -64,8 +63,16 @@ https://docs.railway.com/guides/restart-policy
 https://docs.railway.com/reference/app-sleeping
 
 AI SUPPORT
+The AI uses the direct Gemini Developer API (gemini-3.8-flash), not OpenAI or
+Replit credits. Get a free-tier key: https://aistudio.google.com/api-keys
+Keep the Google project on its free tier; free models have usage quotas.
+If the key belongs to a paid project, that project's billing still applies.
+There is no automatic paid fallback. Railway hosting costs are separate.
 The AI responds only in Other and Problem Report tickets. Recent customer text
-and initial details are sent to OpenAI; staff messages and attachments are not.
+and initial details are sent to Google; staff messages and attachments are not.
+Google may use free-tier content to improve its products.
+Replies use simple words, aim for 1-2 sentences, and have a hard cap of 50 words
+and 320 characters. A valid key enables AI unless AI_ASSISTANCE_ENABLED=false.
 The ticket introduction discloses this. Never send passwords, tokens, or recovery
 phrases. Common secrets are redacted best-effort, not guaranteed.
 Say "owner" for a human. Refunds/disputes, uncertainty, API failures, missing AI
