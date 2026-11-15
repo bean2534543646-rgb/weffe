@@ -1,0 +1,115 @@
+# Shock Market Discord Bot
+
+A Discord bot for the Shock Market server. This is a working bot implementation, not a web dashboard or a Discord mockup. It runs alongside the existing health-check server.
+
+## Connect the bot
+
+1. Create or open your bot application at https://discord.com/developers/applications.
+2. On its **Bot** page, enable the **Server Members Intent** and **Message Content Intent**. The bot also uses the standard guild, messages, and typing intents.
+3. Add its **bot token** to this project's **Secrets** as `DISCORD_BOT_TOKEN`. Never paste the token into a message or a source file. The connected Discord user-account integration cannot replace this bot token.
+4. In the application's installation / OAuth2 URL generator, select **bot** and **applications.commands**. Install the bot in server `1546266739057234002`.
+5. Grant **View Channels**, **Send Messages**, **Read Message History**, **Embed Links**, **Attach Files**, **Manage Channels**, and **Manage Roles / Manage Permissions**. These are needed to create private tickets, pause customer posting during export, and delete archived ticket channels. Place the bot's role above the owner and staff roles it grants channel access to. Do not grant Administrator.
+6. Make staff role `1546617374202007696` mentionable, or grant the bot **Mention Everyone** so it can notify that role. The code restricts allowed mentions to this single role only when opening a ticket; it never uses `@everyone`.
+7. Give the bot access to the welcome, terms, deal, ticket-panel, and ticket-category channels below. The category IDs must point to **categories**, not text channels.
+8. Run or restart **API Server**. Slash commands register automatically in Shock Market after a successful login. Only run **one** copy of this bot with this token.
+9. As an owner, run `/ticketsettings transcripts:` and choose a **permanent private staff-only text channel** for transcripts, not a ticket channel. This is required before closing can delete a ticket. No transcript-log ID was supplied, so this is not guessed.
+10. Run `$tospanel` to post the terms in the configured terms channel. Run `$ticketpanel` in the channel where customers should open tickets. Slash-command versions `/tospanel` and `/ticketpanel` are also included.
+
+The bot must remain running and connected to Discord to respond. A health-check response does not mean the Discord gateway is online. `/api/bot/status` reports `needs_token`, `online`, or a setup/login/reconnection state, without exposing ticket or customer data.
+
+## Commands
+
+The server owner or members with owner role `1546617510936445008` can use:
+
+| Command | What it does |
+|---|---|
+| `/changepfp image:` | Changes the bot's own avatar, not the server icon or a member's picture. |
+| `/changerbanner image:` | Changes the bot's own banner. Spelling follows the requested command. |
+| `/vouchformat user: product: price: payment:` | Generates the copyable vouch message in the current channel. Seller choices are limited to `1532181198770536480` and `656661991397785612`; their names are resolved when online. |
+| `/deal-approved buyer: product: payment: payment-info: amount: image: [seller:]` | Posts a green Deal Approved embed in the configured deal channel. Seller defaults to the command user. An image is required. |
+| `/say [text:]` | Sends text without changing its Markdown. Leave text empty for a multiline editor. Mentions are deliberately suppressed. |
+| `$tospanel` or `/tospanel` | Posts the supplied terms and additional purchase warning in the configured terms channel. Splits at paragraph boundaries to fit Discord's limit. |
+| `$ticketpanel` or `/ticketpanel` | Posts the dark-blue Shock Market category panel in the current channel. |
+| `/ticketsettings transcripts:` | Sets the private transcript-log channel. |
+
+`/transcript` is available **inside an existing ticket** to that customer and to staff. It returns the available live history for an open ticket. After a ticket is closed and deleted, its transcript file is in the private staff log and, if their DMs were open, the customer's DMs. Earlier closed channels retained by the previous behavior can still return their saved transcript.
+
+Discord rate-limits avatar/banner changes. Images must be uploaded directly to Discord, under 8 MB, and PNG, JPEG, WebP, GIF, or AVIF. Images are validated and converted to PNG; avatar/banner GIFs become static. Avatar and banner changes affect the bot globally wherever it is installed.
+
+## Welcome messages
+
+- Channel: `1546606838718398514`.
+- Says “Welcome to Shock Market!” followed by the username, then the ordinal member number.
+- Uses the supplied blue Shock Market background, blurred, with the member's avatar on the left and username beside it.
+- Starts the join counter from the server's current member count, then adds one per new join, including rejoins. Departures do not reuse a previously assigned ordinal. The counter and original message references are stored in PostgreSQL.
+- When a member leaves, replies to their most recent welcome with their **saved username**, not their raw ID. If that welcome was deleted, posts the departure message separately. Members who joined before the bot was installed have no original welcome to reply to.
+- Neither join nor leave messages ping members.
+- Events while the bot is offline cannot be recovered from Discord's Gateway.
+
+## Ticket flows
+
+| Category | Flow | Parent category |
+|---|---|---|
+| Nitro | Full warranty / No warranty → quantity 1–5 → Crypto | `1571409772362866770` |
+| Decoration/Effect/Nameplate | Select one or more Decoration / Effect / Nameplate / Full Pack → name each selection → quantity 1–6 → Crypto | `1571410133261754368` |
+| Exchange | Crypto you have → Continue button → crypto you want | `1571410209866387650` |
+| Server Boost | Quantity 1–5 → 14x boosts for 1 month / 3 months → Crypto | `1571410277914644540` |
+| Problem Report | Type the support details | `1571410400669466644` |
+| Claim Giveaway | Immediately open a ticket | `1571410472866025612` |
+| Other | Immediately open a ticket | `1571410517921243146` |
+| Reset selection | Acknowledges reset; **never creates a ticket** | — |
+
+The Continue button in Exchange is necessary because Discord cannot open a second modal directly from a modal submission. Forms are private, tied to their user, saved across restarts, and expire after 30 minutes. One active ticket per customer **per category** prevents duplicate tickets.
+
+The ticket panel has no delivery option, seasonal messaging, happy-customer count, or S2L branding. Its footer is “Powered by Shock Team”. The originally named `S2L_Crypto` emoji is still resolved by name, as requested; it is not used as visible branding.
+
+Ticket channels are private to the customer, staff, owners, and bot. Opening a ticket pings **only staff role `1546617374202007696`**. The ticket header contains the chosen method, quantity, product, amount (“Discuss in ticket”), and additional answers. Problem Report tickets show details instead of payment fields. No top banner is added.
+
+- **Claim:** staff or owners only. First successful claim wins.
+- **Close:** the ticket customer, staff, or owners can submit a closing reason. The form warns that closing deletes the channel.
+- **Idle message:** once no human has sent a message or started typing in the ticket for at least 15 minutes, the bot sends the requested patience message. Checked once a minute, so delivery may be up to a minute later. A new human message or typing event resets the idle period. Bot messages do not reset it.
+- **Closing:** pauses customer posting, exports available message history, saves it in PostgreSQL, and sends an emoji-free closing summary and transcript file to the configured private staff log. Only after those succeed does it **delete the ticket channel**.
+- Tries to DM the customer the summary and file too. Closed DMs do not block deletion because a staff-log copy has already been delivered. A missing, public, inaccessible, or failing staff log blocks deletion and keeps the ticket. If closing fails after pausing messages, the bot restores customer posting and leaves the Close button usable.
+- Interrupted creation/closing is recovered on restart. Unfinished operations keep their channels and messages. A crash after recording closure but before deletion can leave an archived channel in place; it is not automatically deleted.
+
+## Transcripts and privacy
+
+HTML exports include available message text, authors and IDs, timestamps, edited indicators, replies, embeds, attachment links, stickers, and cached reaction counts. They escape user content and prohibit executable scripts. They do not download the attached files themselves. Discord attachment links can expire; save important proof separately.
+
+Deleted messages are not recoverable. Reaction counts may be incomplete if they were not cached. Exports over 7 MB are gzip-compressed; extremely large transcripts may exceed Discord's upload limit, in which case closing stops, the transcript remains saved in the database, and the channel is retained.
+
+Ticket transcripts are private customer data. Only put them in a staff-only log. There is no public ticket-content API. Discord server owners/administrators can still access private channels under Discord's permission model. This bot records crypto payment preferences only: it does **not** hold funds, perform exchanges, verify transfers, set prices, or fulfill products.
+
+## Custom emojis
+
+The bot resolves the supplied emoji names from this server's emoji list, or uses the supplied numeric emoji ID. Names containing `~1` are also checked without that suffix, since Discord may only expose the original emoji name. If an emoji isn't installed or isn't usable by this bot, menus still show the text label. No invented emoji IDs are used.
+
+Names requested: `NITRO`, `decor_deshi~1`, `exchange`, `server_boost`, `other`, `report`, `giveaway`, `reset~1`, `yes`, `ADno`, `box_stock`, `card`, `S2L_Crypto`, `staffcard`, `SAD`, `c_happyflower`; amount icon ID `1503109495122034728`.
+
+## Configuration
+
+Source of truth: `artifacts/api-server/src/bot/config.ts`.
+
+| Setting | ID |
+|---|---|
+| Server | `1546266739057234002` |
+| Owner role | `1546617510936445008` |
+| Staff role | `1546617374202007696` |
+| Welcome channel | `1546606838718398514` |
+| Vouch channel | `1546492106686599198` |
+| Deal Approved channel | `1546492661429440562` |
+| Terms channel | `1549230191836930132` |
+
+The supplied welcome background is kept in `artifacts/api-server/assets/welcome-background.png`.
+
+## Development
+
+```sh
+pnpm install
+pnpm --filter @workspace/db run push
+pnpm run typecheck
+```
+
+Use the configured **API Server** workflow to run the bot and API. The bot and database use the project's `DISCORD_BOT_TOKEN` and managed `DATABASE_URL` secrets. Run schema push against development only. Production requires the same schema to be applied through the deployment migration process.
+
+Source modules are under `artifacts/api-server/src/bot/`; persistent tables are under `lib/db/src/schema/shock.ts`. Public endpoints: `/api/healthz` and `/api/bot/status`. No web admin interface is included or required.

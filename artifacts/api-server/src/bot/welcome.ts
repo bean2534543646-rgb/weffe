@@ -1,0 +1,46 @@
+import { AttachmentBuilder, type GuildMember, type PartialGuildMember } from "discord.js";
+import { db, shockCounters, shockWelcomes } from "@workspace/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { config } from "./config";
+import { display, emojiText, noMentions, ordinal } from "./ui";
+import { welcomeImage } from "./images";
+import { textChannel } from "./tickets";
+import { botError } from "./store";
+
+export async function memberJoined(member: GuildMember) {
+  const [counter] = await db.insert(shockCounters).values({ guildId: member.guild.id, joins: member.guild.memberCount })
+    .onConflictDoUpdate({ target: shockCounters.guildId, set: { joins: sql`${shockCounters.joins} + 1` } }).returning();
+  const position = ordinal(counter!.joins);
+  const channel = await textChannel(member.guild, config.welcomeChannelId);
+  const content = `Welcome to Shock Market! **${display(member.user.username)}**\nYou are the **${position} member**!`;
+  const image = await welcomeImage(member.user.username, member.user.displayAvatarURL({ extension: "png", size: 256 }), position);
+  const message = await channel.send({
+    content, files: [new AttachmentBuilder(image, { name: "welcome.png" })], allowedMentions: noMentions,
+  });
+  await db.insert(shockWelcomes).values({
+    key: `${member.guild.id}:${member.id}`, guildId: member.guild.id, userId: member.id,
+    username: member.user.username, channelId: channel.id, messageId: message.id,
+  }).onConflictDoUpdate({
+    target: shockWelcomes.key,
+    set: { username: member.user.username, channelId: channel.id, messageId: message.id, leftAt: null },
+  });
+}
+
+export async function memberLeft(member: GuildMember | PartialGuildMember) {
+  const [record] = await db.select().from(shockWelcomes).where(and(
+    eq(shockWelcomes.key, `${member.guild.id}:${member.id}`), isNull(shockWelcomes.leftAt)
+  ));
+  // A member who joined before the bot was installed has no original message to reply to.
+  if (!record) return;
+  const channel = await textChannel(member.guild, record.channelId);
+  const content = `**${display(record.username)}** — This user left ${emojiText(member.guild, "SAD") || ":SAD:"} we'll catch you later.. Maybe?`;
+  try {
+    const original = await channel.messages.fetch(record.messageId);
+    await original.reply({ content, allowedMentions: noMentions });
+  } catch (error) {
+    if ((error as { code?: number }).code !== 10008) throw error;
+    botError("original welcome was deleted", error);
+    await channel.send({ content, allowedMentions: noMentions });
+  }
+  await db.update(shockWelcomes).set({ leftAt: new Date() }).where(eq(shockWelcomes.key, record.key));
+}

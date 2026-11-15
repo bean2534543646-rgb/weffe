@@ -1,6 +1,6 @@
-# [Project name]
+# Shock Market Discord Bot
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A Discord bot for Shock Market: welcome images, owner commands, private guided tickets, deal posts, and saved closing transcripts. See README.md for Discord setup and full behavior.
 
 ## Run & Operate
 
@@ -9,7 +9,7 @@ _Replace the heading above with the project's name, and this line with one sente
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Required secrets: `DATABASE_URL` (managed PostgreSQL), `DISCORD_BOT_TOKEN` (Discord bot application token, not an OAuth user token).
 
 ## Stack
 
@@ -22,23 +22,32 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- Bot logic and source-of-truth channel/role config: `artifacts/api-server/src/bot/`.
+- Durable bot data: `lib/db/src/schema/shock.ts`.
+- Welcome background: `artifacts/api-server/assets/welcome-background.png`.
+- `/api/bot/status` reports gateway readiness without exposing private tickets.
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- This is a Discord bot, not a separate web dashboard; do not replace Discord features with a visual demo.
+- The user wants closed ticket channels deleted. Save the transcript and successfully deliver it to a separate private staff log before deletion; keep the channel if archiving fails.
+- Transcript log destination was not provided: owners configure it with `/ticketsettings`.
+- Server Boost duration selection belongs to Server Boost, despite the original request briefly saying “nitro” in that sentence.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Owner-only avatar/banner updates, formatted speech, vouch templates, approved-deal proof, terms and ticket panels; guided Nitro/deco/exchange/boost/support/other/giveaway tickets; staff claims, inactivity messages, and private transcripts.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+Keep customer names visible without pinging them. Only the configured staff role is intentionally pinged when a ticket opens. Preserve `/say` formatting. Use supplied Shock Market branding, not S2L or seasonal branding.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Discord's user OAuth connector cannot log in a gateway bot. A bot token and privileged Server Members / Message Content intents are required.
+- Run only one gateway process per bot token.
+- Use the API Server workflow; its package working directory is required to resolve the welcome asset.
+- No Discord actions have been verified live without a configured bot token.
 
 ## Pointers
 

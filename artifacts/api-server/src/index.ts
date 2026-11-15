@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { startBot, stopBot } from "./bot";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,9 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+  void startBot().catch(() => logger.error("Bot startup failed. Check the database schema and configuration."));
 });
+
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.once(signal, () => { void stopBot().finally(() => process.exit(0)); });
+}
