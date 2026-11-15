@@ -9,6 +9,7 @@ import { display, embed, emojiText, isOwner, isStaff, modal, noMentions, ticketP
 import { uploadedImage } from "./images";
 import { textChannel } from "./tickets";
 import { createTranscript, transcriptFile } from "./transcript";
+import { botError } from "./store";
 
 export async function sendTos(guild: NonNullable<Message["guild"]>) {
   const channel = await textChannel(guild, config.tosChannelId);
@@ -133,10 +134,39 @@ export async function slashCommand(i: ChatInputCommandInteraction) {
 export async function prefixCommand(message: Message) {
   if (!message.guild || message.guildId !== config.guildId || message.author.bot) return;
   const cmd = message.content.trim().toLowerCase();
-  if (cmd !== "$ticketpanel" && cmd !== "$tospanel") return;
+  if (!["$ticketpanel", "$tospanel", "$changepfp", "$changebanner"].includes(cmd)) return;
   const member = await message.guild.members.fetch(message.author.id);
   if (!isOwner(member)) {
-    await message.reply({ content: "Only the Shock Market owners can post panels.", allowedMentions: noMentions });
+    await message.reply({ content: "This command is only available to the Shock Market owners.", allowedMentions: noMentions });
+    return;
+  }
+  if (cmd === "$changepfp" || cmd === "$changebanner") {
+    const attachment = message.attachments.first();
+    if (!attachment) {
+      await message.reply({
+        content: `Attach an image to the same message as \`${cmd}\`. The image must be smaller than 8 MB.`,
+        allowedMentions: noMentions,
+      });
+      return;
+    }
+    const isAvatar = cmd === "$changepfp";
+    const label = isAvatar ? "profile picture" : "banner";
+    const progress = await message.reply({ content: `Updating the bot's ${label}…`, allowedMentions: noMentions });
+    try {
+      const image = await uploadedImage(attachment, isAvatar ? "avatar" : "banner");
+      if (!message.client.user) throw new Error("The bot is not ready.");
+      await message.client.user.edit(isAvatar ? { avatar: image } : { banner: image });
+      await progress.edit({
+        content: `Bot ${label} updated. Discord may take a moment to show it.`,
+        allowedMentions: noMentions,
+      });
+    } catch (error) {
+      botError(`prefix ${cmd}`, error);
+      await progress.edit({
+        content: `Couldn't update the bot's ${label}. Use a PNG, JPG, WebP, GIF, or AVIF image smaller than 8 MB. If you've changed it recently, Discord may be rate-limiting changes; please try again later.`,
+        allowedMentions: noMentions,
+      });
+    }
     return;
   }
   if (message.channel.type !== ChannelType.GuildText) return;

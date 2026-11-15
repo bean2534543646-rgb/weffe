@@ -82,7 +82,7 @@ export async function startBot() {
     void recordActivity(message.channelId).catch(e => botError("message activity", e));
     void prefixCommand(message).catch(async e => {
       botError("prefix command", e);
-      await message.reply({ content: "Couldn't post the panel. Please check the configured channel and bot permissions.", allowedMentions: noMentions }).catch(err => botError("prefix reply", err));
+      await message.reply({ content: "Couldn't run that command. Please check the configured channel and bot permissions.", allowedMentions: noMentions }).catch(err => botError("prefix reply", err));
     });
   });
   bot.on(Events.TypingStart, typing => {
