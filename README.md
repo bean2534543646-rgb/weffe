@@ -54,7 +54,7 @@ Discord rate-limits avatar/banner changes. Images must be uploaded directly to D
 - Uses the supplied blue Shock Market background, blurred, with the member's avatar on the left and username beside it.
 - Starts the join counter from the server's current member count, then adds one per new join, including rejoins. Departures do not reuse a previously assigned ordinal. The counter and original message references are stored in PostgreSQL.
 - When a member leaves, replies to their most recent welcome with their **saved username**, not their raw ID. If that welcome was deleted, posts the departure message separately. Members who joined before the bot was installed have no original welcome to reply to.
-- Neither join nor leave messages ping members.
+- Welcome messages ping only the member who joined. Leave messages still use the saved username and never ping.
 - Events while the bot is offline cannot be recovered from Discord's Gateway.
 
 ## Ticket flows
@@ -75,6 +75,17 @@ The Continue button in Exchange is necessary because Discord cannot open a secon
 The ticket panel has no delivery option, seasonal messaging, happy-customer count, or S2L branding. Its footer is “Powered by Shock Team”. The originally named `S2L_Crypto` emoji is still resolved by name, as requested; it is not used as visible branding.
 
 Ticket channels are private to the customer, staff, owners, and bot. Opening a ticket pings **its creator and staff role `1546617374202007696`**, but nobody else. The ticket header contains the chosen method, quantity, product, amount (“Discuss in ticket”), and additional answers. Problem Report tickets show details instead of payment fields. No top banner is added.
+
+### AI support in Other and Problem Report
+
+- Set `AI_ASSISTANCE_ENABLED=true` and add `OPENAI_API_KEY` privately to Railway Variables. `OPENAI_MODEL` defaults to `gpt-5-mini`. OpenAI bills API usage separately.
+- The introduction identifies AI and discloses that recent customer text and initial ticket details go to OpenAI. At most eight recent customer/AI messages are used; staff messages and attachments are excluded. Common secret formats are redacted on a best-effort basis. Do not send credentials.
+- Answers explain known terms and general troubleshooting, not prices, stock, payment verification, refunds, deliveries, or staff decisions.
+- Saying **owner** requests the owner role. Refund/dispute keywords, model uncertainty, API failures, missing configuration, and usage limits also hand off to owners.
+- Owner alerts mention only role `1546617510936445008`; other AI responses ping nobody. That role must be mentionable, or the bot needs permission to mention all roles.
+- Staff replies or claims pause the AI. Handoff state survives restarts in the existing ticket details; no schema changes are needed. No AI-generated actions can close a ticket or change an order.
+- Requests are limited to three concurrent calls, ten per ticket per ten minutes, and sixty globally per ten minutes. Limits reset when the process restarts.
+- This is text chat, not voice. Live AI replies require a valid funded API key; missing/invalid credentials are never replaced with pretend AI responses.
 
 - **Claim:** staff or owners only. First successful claim wins.
 - **Close:** the ticket customer, staff, or owners can submit a closing reason. The form warns that closing deletes the channel.

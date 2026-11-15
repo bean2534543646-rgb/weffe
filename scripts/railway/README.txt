@@ -5,6 +5,9 @@ Recommended: Railway > bot service > Variables:
   DISCORD_BOT_TOKEN = paste your bot token here
   DATABASE_URL = your PostgreSQL connection URL
   BOT_LOG_CHANNEL_ID = optional private Discord text-channel ID for crash alerts
+  AI_ASSISTANCE_ENABLED = true
+  OPENAI_API_KEY = your OpenAI API key (billed by OpenAI)
+  OPENAI_MODEL = gpt-5-mini (optional override)
 
 Do not paste credentials in source code, GitHub, or chat.
 .env.example contains clearly marked placeholders.
@@ -59,3 +62,16 @@ This package has not been deployed to Railway by the assistant.
 Current hosting docs:
 https://docs.railway.com/guides/restart-policy
 https://docs.railway.com/reference/app-sleeping
+
+AI SUPPORT
+The AI responds only in Other and Problem Report tickets. Recent customer text
+and initial details are sent to OpenAI; staff messages and attachments are not.
+The ticket introduction discloses this. Never send passwords, tokens, or recovery
+phrases. Common secrets are redacted best-effort, not guaranteed.
+Say "owner" for a human. Refunds/disputes, uncertainty, API failures, missing AI
+configuration and usage limits notify the owner role once and pause AI replies.
+Staff replying or claiming also pauses AI. Owner handoffs survive restarts.
+Make the owner role mentionable or grant the bot permission to mention all roles
+so owner-role alerts actually notify members. Routine AI messages never ping.
+No AI tools can approve refunds, change orders, or close tickets.
+No schema upgrade is required for existing databases.

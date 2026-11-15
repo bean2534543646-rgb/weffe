@@ -10,6 +10,7 @@ import { buttonRow, closedEmbed, display, isStaff, modal, noMentions, ticketButt
 import { botError, getTicket } from "./store";
 import { createTranscript, transcriptFile } from "./transcript";
 import { deleteArchivedTicket } from "./close-operation";
+import { startTicketAssistance } from "./ai";
 
 export async function textChannel(guild: Guild, id: string): Promise<TextChannel> {
   const channel = await guild.channels.fetch(id);
@@ -68,6 +69,10 @@ export async function openTicket(guild: Guild, member: GuildMember, category: Ca
       allowedMentions: noMentions,
     });
     await db.update(shockTickets).set({ status: "open", headerMessageId: header.id }).where(eq(shockTickets.id, id));
+    void startTicketAssistance(channel, ticket).catch(() => {
+      // An AI outage must not undo ticket creation.
+      botError("AI introduction", new Error("Could not introduce AI assistance in the ticket."));
+    });
     return `<#${channel.id}>`;
   } catch (error) {
     // Keep a channel that may already contain a message; never silently delete customer data.

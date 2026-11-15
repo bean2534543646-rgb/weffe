@@ -13,6 +13,7 @@ import { prefixCommand, sayModal, slashCommand } from "./actions";
 import { startWizard, wizardStep } from "./wizard";
 import { noMentions } from "./ui";
 import { logger } from "../lib/logger";
+import { handleAiMessage } from "./ai";
 
 export const botStatus = { state: "starting", message: "Starting Shock Market bot." };
 let client: Client | undefined;
@@ -80,6 +81,7 @@ export async function startBot() {
   bot.on(Events.MessageCreate, message => {
     if (message.guildId !== config.guildId || message.author.bot) return;
     void recordActivity(message.channelId).catch(e => botError("message activity", e));
+    void handleAiMessage(message).catch(() => logger.warn("AI ticket handling failed; check database and Discord channel permissions."));
     void prefixCommand(message).catch(async e => {
       botError("prefix command", e);
       await message.reply({ content: "Couldn't run that command. Please check the configured channel and bot permissions.", allowedMentions: noMentions }).catch(err => botError("prefix reply", err));

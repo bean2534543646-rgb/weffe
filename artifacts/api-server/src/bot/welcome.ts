@@ -12,10 +12,11 @@ export async function memberJoined(member: GuildMember) {
     .onConflictDoUpdate({ target: shockCounters.guildId, set: { joins: sql`${shockCounters.joins} + 1` } }).returning();
   const position = ordinal(counter!.joins);
   const channel = await textChannel(member.guild, config.welcomeChannelId);
-  const content = `Welcome to Shock Market! **${display(member.user.username)}**\nYou are the **${position} member**!`;
+  const content = `Welcome to Shock Market! <@${member.id}>\nYou are the **${position} member**!`;
   const image = await welcomeImage(member.user.username, member.user.displayAvatarURL({ extension: "png", size: 256 }), position);
   const message = await channel.send({
-    content, files: [new AttachmentBuilder(image, { name: "welcome.png" })], allowedMentions: noMentions,
+    content, files: [new AttachmentBuilder(image, { name: "welcome.png" })],
+    allowedMentions: { parse: [], users: [member.id], roles: [] },
   });
   await db.insert(shockWelcomes).values({
     key: `${member.guild.id}:${member.id}`, guildId: member.guild.id, userId: member.id,
