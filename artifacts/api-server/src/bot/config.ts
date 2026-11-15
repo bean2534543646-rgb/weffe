@@ -9,6 +9,8 @@ export const config = {
   vouchUsers: ["1532181198770536480", "656661991397785612"],
   color: 0x122c6a,
   idleMs: 15 * 60 * 1000,
+  redAfterMs: 5 * 60 * 1000,
+  closeAfterRedMs: 5 * 60 * 1000,
 } as const;
 
 export const categories = {

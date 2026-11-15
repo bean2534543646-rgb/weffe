@@ -90,10 +90,15 @@ Ticket channels are private to the customer, staff, owners, and bot. Opening a t
 
 - **Claim:** staff or owners only. First successful claim wins.
 - **Close:** the ticket customer, staff, or owners can submit a closing reason. The form warns that closing deletes the channel.
-- **Idle message:** once no human has sent a message or started typing in the ticket for at least 15 minutes, the bot sends the requested patience message. Checked once a minute, so delivery may be up to a minute later. A new human message or typing event resets the idle period. Bot messages do not reset it.
+- **Ticket names:** new tickets use `🟢-product-client`, for example `🟢-nitro-jane`. The product is the ticket category. Discord may delay rapid name changes due to its rename rate limits; warnings and closure state are tracked separately.
+- **Inactivity:** after 15 minutes without human messages/typing, the name becomes yellow and the bot posts “This ticket has been inactive!” mentioning only the owner role and customer. Five minutes after that warning, it turns red with a five-minute close warning. Five minutes after the red warning it attempts automatic closure (about 25 minutes total). Checked once a minute; each warning always gets its full countdown even after a restart/delay.
+- **Activity reset:** customer/staff/owner messages or typing reset to green; claiming also resets the timer. Claimed-but-idle tickets follow the same inactivity rules. Bot/AI messages never reset the timer. Human activity during automatic archiving cancels deletion.
+- **Automatic close:** uses the same private-log/transcript safeguards as manual close. On successful deletion, DMs the requested apology plus the transcript. Closed DMs do not stop an already archived deletion. If archiving/log permissions fail, the ticket stays open/red, owners are notified, and automatic attempts pause until new human activity or a manual Close.
 - **Closing:** pauses customer posting, exports available message history, saves it in PostgreSQL, and sends an emoji-free closing summary and transcript file to the configured private staff log. Only after those succeed does it **delete the ticket channel**.
 - Tries to DM the customer the summary and file too. Closed DMs do not block deletion because a staff-log copy has already been delivered. A missing, public, inaccessible, or failing staff log blocks deletion and keeps the ticket. If closing fails after pausing messages, the bot restores customer posting and leaves the Close button usable.
 - Interrupted creation/closing is recovered on restart. Unfinished operations keep their channels and messages. A crash after recording closure but before deletion can leave an archived channel in place; it is not automatically deleted.
+
+Railway upgrades from an older download must run the included **`upgrade-inactivity.sql`** once on their existing external bot database before deploying this version. It only adds inactivity-state columns; it does not delete records. New empty databases should use the updated `schema.sql` instead. Replit-managed production schema updates use Publish.
 
 ## Transcripts and privacy
 

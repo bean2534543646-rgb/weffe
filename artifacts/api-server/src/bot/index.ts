@@ -80,7 +80,7 @@ export async function startBot() {
   });
   bot.on(Events.MessageCreate, message => {
     if (message.guildId !== config.guildId || message.author.bot) return;
-    void recordActivity(message.channelId).catch(e => botError("message activity", e));
+    void recordActivity(message.channelId, bot).catch(e => botError("message activity", e));
     void handleAiMessage(message).catch(() => logger.warn("AI ticket handling failed; check database and Discord channel permissions."));
     void prefixCommand(message).catch(async e => {
       botError("prefix command", e);
@@ -88,7 +88,7 @@ export async function startBot() {
     });
   });
   bot.on(Events.TypingStart, typing => {
-    if (typing.guild?.id === config.guildId && !typing.user.bot) void recordActivity(typing.channel.id).catch(e => botError("typing activity", e));
+    if (typing.guild?.id === config.guildId && !typing.user.bot) void recordActivity(typing.channel.id, bot).catch(e => botError("typing activity", e));
   });
   bot.on(Events.Error, error => botError("gateway", error));
   bot.on(Events.ShardDisconnect, () => { botStatus.state = "reconnecting"; botStatus.message = "Reconnecting to Discord."; });

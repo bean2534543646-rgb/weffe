@@ -53,6 +53,8 @@ export const shockTickets = pgTable("shock_tickets", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull().defaultNow(),
   reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+  idleStage: text("idle_stage").notNull().default("green"),
+  idleStageAt: timestamp("idle_stage_at", { withTimezone: true }).notNull().defaultNow(),
   closedAt: timestamp("closed_at", { withTimezone: true }),
   closedBy: text("closed_by"),
   closedName: text("closed_name"),

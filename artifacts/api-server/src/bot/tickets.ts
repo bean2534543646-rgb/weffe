@@ -2,21 +2,21 @@ import {
   ChannelType, MessageFlags, PermissionFlagsBits, type Guild, type GuildMember,
   type TextChannel, type Client, type ButtonInteraction, type ModalSubmitInteraction,
 } from "discord.js";
-import { db, shockTickets, shockSettings, type OrderDetails, type ShockTicket } from "@workspace/db";
-import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { db, shockTickets, type OrderDetails, type ShockTicket } from "@workspace/db";
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { categories, config, type Category } from "./config";
-import { buttonRow, closedEmbed, display, isStaff, modal, noMentions, ticketButtons, ticketEmbed } from "./ui";
+import { display, isStaff, modal, noMentions, ticketButtons, ticketEmbed } from "./ui";
 import { botError, getTicket } from "./store";
-import { createTranscript, transcriptFile } from "./transcript";
-import { deleteArchivedTicket } from "./close-operation";
 import { startTicketAssistance } from "./ai";
-
-export async function textChannel(guild: Guild, id: string): Promise<TextChannel> {
-  const channel = await guild.channels.fetch(id);
-  if (channel?.type !== ChannelType.GuildText) throw new Error(`Configured channel ${id} is missing or isn't a text channel.`);
-  return channel;
-}
+import { textChannel } from "./channels";
+import { closeTicketChannel } from "./ticket-closing";
+import { nextIdleAction, ticketChannelName } from "./ticket-lifecycle";
+import { scheduleTicketName, ticketJob } from "./ticket-queue";
+export { textChannel } from "./channels";
+const automaticCloses = new Map<string, AbortController>();
+const pendingHumanActivity = new Map<string, number>();
+const unrecordedHumanActivity = new Set<string>();
 
 export async function openTicket(guild: Guild, member: GuildMember, category: Category, details: OrderDetails) {
   const [existing] = await db.select().from(shockTickets).where(and(
@@ -47,7 +47,7 @@ export async function openTicket(guild: Guild, member: GuildMember, category: Ca
   try {
     const access = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks];
     channel = await guild.channels.create({
-      name: `${category}-${member.user.username.replace(/[^a-zA-Z0-9-]/g, "").slice(0, 50) || "customer"}-${id.slice(0, 4)}`,
+      name: ticketChannelName(ticket),
       type: ChannelType.GuildText, parent: parent.id, topic: `Shock Market | ${id} | Customer ${member.id}`,
       permissionOverwrites: [
         { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
@@ -100,6 +100,7 @@ export async function ticketButton(interaction: ButtonInteraction) {
   if (action === "claim") {
     if (!isStaff(member)) throw new Error("Only the Shock Market team can claim tickets.");
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await recordActivity(interaction.channelId!, interaction.client);
     const [updated] = await db.update(shockTickets).set({ claimedBy: member.id, claimedName: member.displayName })
       .where(and(eq(shockTickets.id, ticket.id), isNull(shockTickets.claimedBy), eq(shockTickets.status, "open"))).returning();
     if (!updated) return interaction.editReply("This ticket has already been claimed.");
@@ -121,100 +122,116 @@ export async function closeTicket(interaction: ModalSubmitInteraction) {
   const member = await ticketMember(interaction, ticket);
   if (!isStaff(member) && ticket.userId !== member.id) throw new Error("You cannot close this ticket.");
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  const [settings] = await db.select().from(shockSettings).where(eq(shockSettings.guildId, ticket.guildId));
-  if (!settings?.transcriptChannelId) {
-    throw new Error("Before tickets can be deleted, an owner must choose a private transcript-log channel with /ticketsettings. This ticket has been kept.");
-  }
-  if (settings.transcriptChannelId === ticket.channelId) {
-    throw new Error("The transcript log cannot be the ticket being deleted. Choose a separate private staff channel with /ticketsettings.");
-  }
-  const log = await textChannel(interaction.guild!, settings.transcriptChannelId);
-  if (log.permissionsFor(interaction.guild!.roles.everyone)?.has(PermissionFlagsBits.ViewChannel)) {
-    throw new Error("The transcript-log channel is no longer private. Make it staff-only before closing. This ticket has been kept.");
-  }
-  const channel = await textChannel(interaction.guild!, ticket.channelId!);
-  if (!channel.deletable) {
-    throw new Error("The bot needs Manage Channels permission to delete this ticket. This ticket has been kept.");
-  }
-  const [updated] = await db.update(shockTickets).set({
-    status: "closing", closedAt: new Date(), closedBy: member.id, closedName: member.displayName,
-    closeReason: interaction.fields.getTextInputValue("reason"),
-  }).where(and(eq(shockTickets.id, id), eq(shockTickets.status, "open"))).returning();
-  if (!updated) return interaction.editReply("This ticket is already closed or being closed.");
-  const previousSendPermission = channel.permissionOverwrites.cache.get(ticket.userId);
-  const previousSend = previousSendPermission?.allow.has(PermissionFlagsBits.SendMessages) ? true :
-    previousSendPermission?.deny.has(PermissionFlagsBits.SendMessages) ? false : null;
-  try {
-    // Stop new customer messages before the snapshot. Staff should not post while closing.
-    await channel.permissionOverwrites.edit(ticket.userId, { SendMessages: false });
-    const html = await createTranscript(channel, updated);
-    let dmSent = false;
-    await deleteArchivedTicket({
-      saveTranscript: () => db.update(shockTickets).set({ transcript: html }).where(eq(shockTickets.id, id)),
-      deliverArchive: () => log.send({
-        embeds: [closedEmbed(updated)], files: [transcriptFile(html, channel.id)], allowedMentions: noMentions,
-      }),
-      notifyCustomer: async () => {
-        try {
-          const user = await interaction.client.users.fetch(ticket.userId);
-          await user.send({ embeds: [closedEmbed(updated)], files: [transcriptFile(html, channel.id)], allowedMentions: noMentions });
-          dmSent = true;
-        } catch (error) {
-          // A staff-log copy is already delivered; closed DMs must not block closing.
-          botError("transcript DM", error);
-        }
-      },
-      markClosed: () => db.update(shockTickets).set({ status: "closed" }).where(eq(shockTickets.id, id)),
-      announceDeletion: async () => {
-        await interaction.editReply(
-          `The transcript is saved and was sent to the private staff log.${dmSent ? " A copy was also sent to the customer." : " The customer's DMs are unavailable."} Deleting this ticket channel now.`
-        ).catch(error => botError("deletion notice", error));
-      },
-      deleteChannel: () => channel.delete(`Shock Market ticket closed by ${member.id}; transcript archived`),
-    });
-    return;
-  } catch (error) {
-    // Only a successful archive is allowed to lead to deletion. Failure leaves a usable ticket.
-    await db.update(shockTickets).set({ status: "open", closedAt: null, closedBy: null, closedName: null, closeReason: null })
-      .where(eq(shockTickets.id, id));
-    await channel.permissionOverwrites.edit(ticket.userId, { SendMessages: previousSend }).catch(e => botError("restore ticket access", e));
-    botError("close and delete ticket", error);
-    throw new Error("Couldn't safely finish archiving and deleting this ticket, so the channel has been kept. Check the private transcript-log channel and bot permissions, then try Close again.");
-  }
+  automaticCloses.get(interaction.channelId!)?.abort();
+  const closed = await ticketJob(interaction.channelId!, () => closeTicketChannel({
+    ticket, guild: interaction.guild!, client: interaction.client,
+    actor: { id: member.id, name: member.displayName },
+    reason: interaction.fields.getTextInputValue("reason"),
+    announce: message => interaction.editReply(message),
+  }));
+  if (!closed) await interaction.editReply("This ticket is already closed or being closed.");
 }
 
-export async function recordActivity(channelId: string) {
-  await db.update(shockTickets).set({ lastActivityAt: new Date(), reminderSentAt: null }).where(and(
-    eq(shockTickets.channelId, channelId), eq(shockTickets.status, "open")
-  ));
+export async function recordActivity(channelId: string, client?: Client) {
+  // Synchronously cancel an auto-close, even if its archive is still being uploaded.
+  automaticCloses.get(channelId)?.abort();
+  pendingHumanActivity.set(channelId, (pendingHumanActivity.get(channelId) ?? 0) + 1);
+  const now = new Date();
+  try {
+    await ticketJob(channelId, async () => {
+      const [ticket] = await db.update(shockTickets).set({
+        lastActivityAt: now, reminderSentAt: null, idleStage: "green", idleStageAt: now,
+      }).where(and(eq(shockTickets.channelId, channelId), eq(shockTickets.status, "open"))).returning();
+      if (!ticket || !client) return;
+      const channel = client.channels.cache.get(channelId);
+      if (channel?.type === ChannelType.GuildText) scheduleTicketName(channel, ticketChannelName(ticket));
+    });
+    unrecordedHumanActivity.delete(channelId);
+  } catch (error) {
+    // Never auto-delete from a stale timestamp after a human reset failed to save.
+    unrecordedHumanActivity.add(channelId);
+    throw error;
+  } finally {
+    const left = (pendingHumanActivity.get(channelId) ?? 1) - 1;
+    if (left > 0) pendingHumanActivity.set(channelId, left);
+    else pendingHumanActivity.delete(channelId);
+  }
 }
 
 export async function idleReminders(client: Client) {
   const cutoff = new Date(Date.now() - config.idleMs);
   const idle = await db.select().from(shockTickets).where(and(
-    eq(shockTickets.status, "open"), lt(shockTickets.lastActivityAt, cutoff), isNull(shockTickets.reminderSentAt)
+    eq(shockTickets.status, "open"), lt(shockTickets.lastActivityAt, cutoff),
+    inArray(shockTickets.idleStage, ["green", "yellow", "red"])
   ));
   for (const ticket of idle) {
     try {
-      const guild = client.guilds.cache.get(ticket.guildId);
-      if (!guild || !ticket.channelId) continue;
-      // CAS prevents multiple timer ticks from sending the same reminder.
-      const [won] = await db.update(shockTickets).set({ reminderSentAt: new Date() }).where(and(
-        eq(shockTickets.id, ticket.id), isNull(shockTickets.reminderSentAt), lt(shockTickets.lastActivityAt, cutoff),
-        eq(shockTickets.status, "open")
-      )).returning();
-      if (!won) continue;
-      try {
-        const channel = await textChannel(guild, ticket.channelId);
-        await channel.send({
-          content: "Thanks for being patient, our staff team is currently busy. We'll be with you shortly!",
-          allowedMentions: noMentions,
-        });
-      } catch (error) {
-        await db.update(shockTickets).set({ reminderSentAt: null }).where(eq(shockTickets.id, ticket.id));
-        throw error;
-      }
-    } catch (error) { botError("idle reminder", error); }
+      if (!ticket.channelId) continue;
+      await ticketJob(ticket.channelId, () => advanceIdleTicket(client, ticket.id));
+    } catch (error) { botError("ticket inactivity", error); }
+  }
+}
+
+async function advanceIdleTicket(client: Client, id: string) {
+  const ticket = await getTicket(id);
+  if (ticket.status !== "open" || !ticket.channelId) return;
+  const action = nextIdleAction(ticket);
+  const guild = client.guilds.cache.get(ticket.guildId);
+  if (!guild || !action) return;
+  const channel = await textChannel(guild, ticket.channelId);
+  // A message can arrive while Discord/DB fetches are awaiting, before close setup.
+  if (pendingHumanActivity.has(channel.id) || unrecordedHumanActivity.has(channel.id)) return;
+  const sameState = () => and(
+    eq(shockTickets.id, id), eq(shockTickets.status, "open"),
+    eq(shockTickets.lastActivityAt, ticket.lastActivityAt),
+    eq(shockTickets.idleStage, ticket.idleStage), eq(shockTickets.idleStageAt, ticket.idleStageAt),
+  );
+  if (action === "close") {
+    const controller = new AbortController();
+    automaticCloses.set(channel.id, controller);
+    try {
+      await closeTicketChannel({
+        ticket, guild, client, actor: { id: client.user!.id, name: "Shock Market inactivity timer" },
+        reason: "Automatically closed after 25 minutes of human inactivity (15-minute yellow warning, 5-minute red warning, 5-minute close countdown).",
+        automatic: { signal: controller.signal },
+      });
+    } catch (error) {
+      const [blocked] = await db.update(shockTickets).set({ idleStage: "blocked", idleStageAt: new Date() })
+        .where(sameState()).returning();
+      if (blocked) await channel.send({
+        content: `<@&${config.ownerRoleId}> Automatic closure was paused because I couldn't safely archive this ticket. ` +
+          "Please check /ticketsettings and bot permissions. This ticket has been kept.",
+        allowedMentions: { parse: [], roles: [config.ownerRoleId], users: [] },
+      }).catch(e => botError("auto-close blocked notice", e));
+      botError("automatic ticket close", error);
+    } finally { automaticCloses.delete(channel.id); }
+    return;
+  }
+  const now = new Date();
+  const [won] = await db.update(shockTickets).set({
+    idleStage: action, idleStageAt: now,
+    ...(action === "yellow" ? { reminderSentAt: now } : {}),
+  }).where(sameState()).returning();
+  if (!won) return;
+  if (pendingHumanActivity.has(channel.id)) return;
+  try {
+    const warning = await channel.send({
+      content: action === "yellow"
+        ? `This ticket has been inactive! <@&${config.ownerRoleId}> <@${ticket.userId}>\n` +
+          "Please reply when you're ready. It will turn red in 5 minutes and close 5 minutes after that if nobody responds."
+        : "This ticket is still inactive! It will close in 5 minutes unless someone sends a message or starts typing.",
+      allowedMentions: action === "yellow"
+        ? { parse: [], roles: [config.ownerRoleId], users: [ticket.userId] } : noMentions,
+    });
+    await db.update(shockTickets).set({ idleStageAt: new Date(warning.createdTimestamp) })
+      .where(and(eq(shockTickets.id, id), eq(shockTickets.idleStage, action), eq(shockTickets.idleStageAt, now)));
+    scheduleTicketName(channel, ticketChannelName(ticket, action));
+  } catch (error) {
+    // No countdown starts unless its warning was delivered.
+    await db.update(shockTickets).set({
+      idleStage: ticket.idleStage, idleStageAt: ticket.idleStageAt, reminderSentAt: ticket.reminderSentAt,
+    }).where(and(eq(shockTickets.id, id), eq(shockTickets.idleStage, action), eq(shockTickets.idleStageAt, now)));
+    throw error;
   }
 }
 
@@ -232,7 +249,12 @@ export async function recoverTickets(guild: Guild) {
     if (channelId) {
       const channel = await textChannel(guild, channelId);
       await channel.permissionOverwrites.edit(ticket.userId, { SendMessages: true });
-      await db.update(shockTickets).set({ channelId, status: "open" }).where(eq(shockTickets.id, ticket.id));
+      const now = new Date();
+      await db.update(shockTickets).set({
+        channelId, status: "open", lastActivityAt: now, idleStage: "green", idleStageAt: now, reminderSentAt: null,
+        closedAt: null, closedBy: null, closedName: null, closeReason: null,
+      }).where(eq(shockTickets.id, ticket.id));
+      scheduleTicketName(channel, ticketChannelName(ticket));
       await channel.send({ content: "The bot restarted while handling this ticket. Your ticket is open and your messages have been kept.", components: [ticketButtons(ticket.id, ticket.claimedName)], allowedMentions: noMentions });
     } else {
       await db.update(shockTickets).set({ status: "failed" }).where(eq(shockTickets.id, ticket.id));

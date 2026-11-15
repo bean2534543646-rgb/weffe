@@ -44,6 +44,8 @@ Welcome messages must ping the joining member only; leave messages and deal post
 
 The user wants free-tier AI, not paid OpenAI/Replit credits, and short, easy-to-understand replies. Use direct Gemini Developer API with a free-tier key, no paid-provider fallback, and concise replies capped at 50 words / 320 characters.
 
+Tickets use green/yellow/red emoji-product-client names. The user confirmed: yellow after 15 minutes of human inactivity, red 5 minutes later, auto-close 5 minutes after red. Yellow pings only owners and the client; human activity resets green, AI messages do not. Auto-close must preserve archive safeguards and send the requested apology DM only after deletion succeeds.
+
 ## Gotchas
 
 - Discord's user OAuth connector cannot log in a gateway bot. A bot token and privileged Server Members / Message Content intents are required.
