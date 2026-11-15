@@ -46,6 +46,8 @@ The user wants free-tier AI, not paid OpenAI/Replit credits, and short, easy-to-
 
 Tickets use green/yellow/red emoji-product-client names. The user confirmed: yellow after 15 minutes of human inactivity, red 5 minutes later, auto-close 5 minutes after red. Yellow pings only owners and the client; human activity resets green, AI messages do not. Auto-close must preserve archive safeguards and send the requested apology DM only after deletion succeeds.
 
+The user additionally requires that once an owner and the client have both spoken, that ticket never turns yellow/red or auto-closes: it stays green. Staff/owner `$hold` makes a ticket white and prevents automatic closure; later activity must not remove the hold. Both exemptions persist across restarts; manual closure is still available.
+
 ## Gotchas
 
 - Discord's user OAuth connector cannot log in a gateway bot. A bot token and privileged Server Members / Message Content intents are required.

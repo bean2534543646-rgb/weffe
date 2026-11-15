@@ -11,7 +11,7 @@ import { botError, getTicket } from "./store";
 import { startTicketAssistance } from "./ai";
 import { textChannel } from "./channels";
 import { closeTicketChannel } from "./ticket-closing";
-import { nextIdleAction, ticketChannelName } from "./ticket-lifecycle";
+import { conversationUpdate, nextIdleAction, ticketChannelName } from "./ticket-lifecycle";
 import { scheduleTicketName, ticketJob } from "./ticket-queue";
 export { textChannel } from "./channels";
 const automaticCloses = new Map<string, AbortController>();
@@ -35,7 +35,7 @@ export async function openTicket(guild: Guild, member: GuildMember, category: Ca
   let ticket: ShockTicket;
   try {
     [ticket] = await db.insert(shockTickets).values({
-      id, guildId: guild.id, userId: member.id, username: member.displayName, category, details,
+      id, guildId: guild.id, userId: member.id, username: member.displayName, category, details, conversationChecked: true,
     }).returning() as [ShockTicket];
   } catch (error) {
     if ((error as { cause?: { code?: string }; code?: string }).cause?.code === "23505" || (error as { code?: string }).code === "23505") {
@@ -132,15 +132,20 @@ export async function closeTicket(interaction: ModalSubmitInteraction) {
   if (!closed) await interaction.editReply("This ticket is already closed or being closed.");
 }
 
-export async function recordActivity(channelId: string, client?: Client) {
+export async function recordActivity(channelId: string, client?: Client, actor?: { userId: string; owner: boolean }) {
   // Synchronously cancel an auto-close, even if its archive is still being uploaded.
   automaticCloses.get(channelId)?.abort();
   pendingHumanActivity.set(channelId, (pendingHumanActivity.get(channelId) ?? 0) + 1);
   const now = new Date();
   try {
     await ticketJob(channelId, async () => {
+      const [current] = await db.select().from(shockTickets).where(and(
+        eq(shockTickets.channelId, channelId), eq(shockTickets.status, "open"),
+      ));
+      if (!current) return;
       const [ticket] = await db.update(shockTickets).set({
-        lastActivityAt: now, reminderSentAt: null, idleStage: "green", idleStageAt: now,
+        ...conversationUpdate(current, actor),
+        lastActivityAt: now, reminderSentAt: null, idleStageAt: now,
       }).where(and(eq(shockTickets.channelId, channelId), eq(shockTickets.status, "open"))).returning();
       if (!ticket || !client) return;
       const channel = client.channels.cache.get(channelId);
@@ -156,6 +161,18 @@ export async function recordActivity(channelId: string, client?: Client) {
     if (left > 0) pendingHumanActivity.set(channelId, left);
     else pendingHumanActivity.delete(channelId);
   }
+}
+
+export async function holdTicket(channelId: string, client: Client) {
+  automaticCloses.get(channelId)?.abort();
+  return ticketJob(channelId, async () => {
+    const [ticket] = await db.update(shockTickets).set({
+      idleStage: "hold", idleStageAt: new Date(), reminderSentAt: null,
+    }).where(and(eq(shockTickets.channelId, channelId), eq(shockTickets.status, "open"))).returning();
+    if (!ticket) throw new Error("Use $hold inside an open ticket.");
+    const channel = client.channels.cache.get(channelId);
+    if (channel?.type === ChannelType.GuildText) scheduleTicketName(channel, ticketChannelName(ticket));
+  });
 }
 
 export async function idleReminders(client: Client) {
@@ -251,10 +268,10 @@ export async function recoverTickets(guild: Guild) {
       await channel.permissionOverwrites.edit(ticket.userId, { SendMessages: true });
       const now = new Date();
       await db.update(shockTickets).set({
-        channelId, status: "open", lastActivityAt: now, idleStage: "green", idleStageAt: now, reminderSentAt: null,
+        channelId, status: "open", lastActivityAt: now, ...conversationUpdate(ticket), idleStageAt: now, reminderSentAt: null,
         closedAt: null, closedBy: null, closedName: null, closeReason: null,
       }).where(eq(shockTickets.id, ticket.id));
-      scheduleTicketName(channel, ticketChannelName(ticket));
+      scheduleTicketName(channel, ticketChannelName({ ...ticket, ...conversationUpdate(ticket) }));
       await channel.send({ content: "The bot restarted while handling this ticket. Your ticket is open and your messages have been kept.", components: [ticketButtons(ticket.id, ticket.claimedName)], allowedMentions: noMentions });
     } else {
       await db.update(shockTickets).set({ status: "failed" }).where(eq(shockTickets.id, ticket.id));

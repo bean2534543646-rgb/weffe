@@ -6,7 +6,7 @@ const result = await build({
   entryPoints: [new URL("../src/bot/ticket-lifecycle.ts", import.meta.url).pathname],
   bundle: true, write: false, platform: "node", format: "esm",
 });
-const { nextIdleAction, ticketChannelName, autoCloseDm } = await import(
+const { nextIdleAction, ticketChannelName, autoCloseDm, conversationUpdate } = await import(
   `data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 const minute = 60_000;
 const ticket = (idleStage, idleStageAt = 0, lastActivityAt = 0) => ({
@@ -41,4 +41,38 @@ test("names follow emoji-product-client and safely fit Discord's limit", () => {
 });
 test("automatic closing retains the customer's requested apology", () => {
   assert.equal(autoCloseDm, "Sorry! my owners arent online right now, please make a ticket again later and well see if their online, im closing your ticket now!");
+});
+test("owner and client messages permanently protect a conversation in either order", () => {
+  for (const actors of [
+    [{userId:"owner",owner:true},{userId:"client",owner:false}],
+    [{userId:"client",owner:false},{userId:"owner",owner:true}],
+  ]) {
+    let state={...ticket("green"),userId:"client"};
+    state={...state,...conversationUpdate(state,actors[0])};
+    assert.equal(state.idleStage,"green");
+    state={...state,...conversationUpdate(state,actors[1])};
+    assert.equal(state.idleStage,"engaged");
+    assert.equal(nextIdleAction(state,1000*minute),null);
+    assert.equal(ticketChannelName({...state,category:"nitro",username:"Jane"}),"🟢-nitro-jane");
+  }
+});
+test("typing, claims, client-only messages, and an owner's own ticket do not count as a two-person conversation", () => {
+  const base={...ticket("green"),userId:"client"};
+  assert.equal(conversationUpdate(base).ownerSpoken,false);
+  assert.equal(conversationUpdate(base).clientSpoken,false);
+  const self=conversationUpdate(base,{userId:"client",owner:true});
+  assert.equal(self.ownerSpoken,false);
+  assert.equal(self.clientSpoken,true);
+  assert.equal(nextIdleAction({...base,...self},15*minute),"yellow");
+});
+test("hold stays white and protected across messages, typing, and long delays", () => {
+  const held={...ticket("hold"),userId:"client",ownerSpoken:true,clientSpoken:true};
+  const state={...held,...conversationUpdate(held,{userId:"client",owner:false})};
+  assert.equal(state.idleStage,"hold");
+  assert.equal(nextIdleAction(state,1000*minute),null);
+  assert.equal(ticketChannelName({...state,category:"nitro",username:"Jane"}),"⚪-nitro-jane");
+});
+test("unchecked pre-upgrade history and protected flags prevent deletion even with an old red stage", () => {
+  assert.equal(nextIdleAction({...ticket("red"),conversationChecked:false},1000*minute),null);
+  assert.equal(nextIdleAction({...ticket("red"),ownerSpoken:true,clientSpoken:true},1000*minute),null);
 });

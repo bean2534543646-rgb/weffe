@@ -6,7 +6,7 @@ import { textChannel } from "./channels";
 import { botError, getTicket } from "./store";
 import { createTranscript, transcriptFile } from "./transcript";
 import { deleteArchivedTicket } from "./close-operation";
-import { autoCloseDm } from "./ticket-lifecycle";
+import { autoCloseDm, idleProtected } from "./ticket-lifecycle";
 
 type CloseRequest = {
   ticket: ShockTicket;
@@ -20,7 +20,7 @@ type CloseRequest = {
 class ActivityResumed extends Error {}
 
 function stillIdle(ticket: ShockTicket, original: ShockTicket) {
-  return ticket.idleStage === "red" &&
+  return !idleProtected(ticket) && ticket.idleStage === "red" &&
     ticket.lastActivityAt.getTime() === original.lastActivityAt.getTime() &&
     ticket.idleStageAt.getTime() === original.idleStageAt.getTime();
 }

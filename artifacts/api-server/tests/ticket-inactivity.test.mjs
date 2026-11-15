@@ -52,6 +52,7 @@ function setup(){
     now:0,closeAttempts:0,messages:[],
     ticket:{id:`idle-${++sequence}`,guildId:"guild",channelId:`channel-${sequence}`,userId:"customer",
       username:"Jane",category:"nitro",status:"open",idleStage:"green",
+      ownerSpoken:false,clientSpoken:false,conversationChecked:true,
       idleStageAt:new NativeDate(0),lastActivityAt:new NativeDate(0),reminderSentAt:null},
   };
   globalThis.Date=class extends NativeDate{
@@ -128,4 +129,31 @@ test("human activity received during the channel fetch prevents an automatic clo
   await t.pendingRecord;
   assert.equal(t.closeAttempts,0);
   assert.equal(t.ticket.idleStage,"green");
+});
+test("owner and client messages stop all later warnings and closure, while remaining green",async()=>{
+  const t=setup();
+  await handlers.recordActivity(t.channel.id,t.client,{userId:"owner",owner:true});
+  await handlers.recordActivity(t.channel.id,t.client,{userId:"customer",owner:false});
+  assert.equal(t.ticket.idleStage,"engaged");
+  await t.tick(1000);
+  assert.equal(t.messages.length,0);
+  assert.equal(t.closeAttempts,0);
+  assert.equal(t.channel.name,"🟢-nitro-jane");
+  // Subsequent typing must not undo the permanent exemption.
+  await handlers.recordActivity(t.channel.id,t.client);
+  assert.equal(t.ticket.idleStage,"engaged");
+});
+test("hold cancels a red timer and stays white across subsequent activity",async()=>{
+  const t=setup();
+  await t.tick(15);await t.tick(20);
+  await handlers.holdTicket(t.channel.id,t.client);
+  assert.equal(t.ticket.idleStage,"hold");
+  assert.equal(t.channel.name,"⚪-nitro-jane");
+  await handlers.recordActivity(t.channel.id,t.client,{userId:"customer",owner:false});
+  await handlers.recordActivity(t.channel.id,t.client);
+  await t.tick(1000);
+  assert.equal(t.ticket.idleStage,"hold");
+  assert.equal(t.channel.name,"⚪-nitro-jane");
+  assert.equal(t.closeAttempts,0);
+  assert.equal(t.messages.length,2);
 });

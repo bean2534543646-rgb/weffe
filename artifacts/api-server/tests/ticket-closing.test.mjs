@@ -88,6 +88,28 @@ test("automatic closure archives before deleting and sends the apology only afte
   assert.equal(t.ticket.status,"closed");
   assert.match(t.dm.content,/Sorry! my owners arent online right now/);
 });
+test("held and answered tickets reject automatic closure even from a stale red snapshot",async()=>{
+  for (const protectedState of [
+    {idleStage:"hold"},
+    {ownerSpoken:true,clientSpoken:true},
+    {conversationChecked:false},
+  ]) {
+    const t=setup();
+    Object.assign(t.ticket,protectedState);
+    assert.equal(await closeTicketChannel(t.request),false);
+    assert.deepEqual(t.calls,[]);
+  }
+});
+test("a held ticket can still be manually archived and closed",async()=>{
+  const t=setup();
+  t.ticket.idleStage="hold";
+  t.request.ticket=structuredClone(t.ticket);
+  delete t.request.automatic;
+  assert.equal(await closeTicketChannel(t.request),true);
+  assert.ok(t.calls.indexOf("archive")<t.calls.indexOf("delete"));
+  assert.equal(t.deleted,true);
+  assert.equal(t.dm.content,undefined);
+});
 for(const failure of ["snapshotFailure","archiveFailure","deleteFailure"]){
   test(`${failure} preserves a usable ticket and sends no automatic apology`,async()=>{
     const t=setup();t[failure]=true;

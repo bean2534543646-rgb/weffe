@@ -11,7 +11,8 @@ import { closeTicket, idleReminders, recordActivity, recoverTickets, ticketButto
 import { memberJoined, memberLeft } from "./welcome";
 import { prefixCommand, sayModal, slashCommand } from "./actions";
 import { startWizard, wizardStep } from "./wizard";
-import { noMentions } from "./ui";
+import { isOwner, noMentions } from "./ui";
+import { checkExistingConversations } from "./ticket-conversations";
 import { logger } from "../lib/logger";
 import { handleAiMessage } from "./ai";
 
@@ -80,7 +81,9 @@ export async function startBot() {
   });
   bot.on(Events.MessageCreate, message => {
     if (message.guildId !== config.guildId || message.author.bot) return;
-    void recordActivity(message.channelId, bot).catch(e => botError("message activity", e));
+    void recordActivity(message.channelId, bot, {
+      userId: message.author.id, owner: Boolean(message.member && isOwner(message.member)),
+    }).catch(e => botError("message activity", e));
     void handleAiMessage(message).catch(() => logger.warn("AI ticket handling failed; check database and Discord channel permissions."));
     void prefixCommand(message).catch(async e => {
       botError("prefix command", e);
@@ -110,6 +113,7 @@ export async function startBot() {
       }
       await ready.rest.put(Routes.applicationGuildCommands(ready.user.id, config.guildId), { body: data });
       await recoverTickets(guild);
+      await checkExistingConversations(guild);
       ready.user.setActivity("Shock Market tickets", { type: ActivityType.Watching });
       botStatus.state = "online";
       botStatus.message = "Shock Market bot is online.";

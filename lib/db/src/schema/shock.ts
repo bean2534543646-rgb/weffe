@@ -1,4 +1,4 @@
-import { pgTable, text, integer, timestamp, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, timestamp, jsonb, uniqueIndex, boolean } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 
@@ -55,6 +55,9 @@ export const shockTickets = pgTable("shock_tickets", {
   reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
   idleStage: text("idle_stage").notNull().default("green"),
   idleStageAt: timestamp("idle_stage_at", { withTimezone: true }).notNull().defaultNow(),
+  ownerSpoken: boolean("owner_spoken").notNull().default(false),
+  clientSpoken: boolean("client_spoken").notNull().default(false),
+  conversationChecked: boolean("conversation_checked").notNull().default(false),
   closedAt: timestamp("closed_at", { withTimezone: true }),
   closedBy: text("closed_by"),
   closedName: text("closed_name"),

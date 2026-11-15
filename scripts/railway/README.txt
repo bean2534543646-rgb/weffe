@@ -25,7 +25,8 @@ DEPLOY
    service's DATABASE_URL from the bot service's Variables.
 4. If reusing an existing database, DO NOT run schema.sql.
    Run upgrade-inactivity.sql once on that existing bot database BEFORE deploying
-   this version. It only adds the two inactivity-state columns; no data is deleted.
+   this version, even if you ran an older copy previously. It only adds missing
+   inactivity/conversation tracking fields; no data is deleted.
    For a NEW EMPTY PostgreSQL database ONLY, run schema.sql once in its SQL editor.
    This creates tables; it does not migrate your old records or transcripts.
 5. Service > Settings:
@@ -88,11 +89,19 @@ run upgrade-inactivity.sql once on an older existing bot database before deployi
 
 TICKET INACTIVITY
 - New names: green emoji-product-client.
+- Once an owner and client each send a message, the ticket stays green permanently
+  with no inactivity warnings or automatic closure. Bots and typing don't count.
+- Staff/owners can use $hold in an open ticket: white emoji, no automatic closure.
+  Messages and restarts preserve the hold. Manual closure still works.
+- Existing ticket history is checked before timers start, so older answered
+  conversations are protected too. A failed history check prevents auto-deletion.
+- Only tickets without those protections follow the timers below.
 - At 15 minutes without human messages/typing: yellow and owner/customer ping.
 - 5 minutes after yellow: red and a five-minute closure warning.
 - 5 minutes after red: archive safely, delete, then DM the requested apology
   and transcript. A missing/private-log error keeps the ticket and alerts owners.
-- Messages, typing and claiming reset green; AI messages never reset the timer.
+- Messages, typing and claiming reset ordinary tickets to green; held tickets
+  remain white and answered ones remain green. AI never resets the timer.
 - Warnings are checked once a minute; restarts never skip a warning countdown.
 - If safe auto-close fails, automatic retries pause until human activity or
   manual closure. Discord rate limits may delay channel renames.
