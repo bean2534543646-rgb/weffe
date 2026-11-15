@@ -10,7 +10,7 @@ export const noMentions = { parse: [] as ("users" | "roles" | "everyone")[], rep
 export const display = (name: string) => escapeMarkdown(name).slice(0, 180);
 export const detailText = (value: string) => escapeMarkdown(value).slice(0, 1000);
 export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
-export const isOwner = (member: GuildMember) => member.id === member.guild.ownerId || member.roles.cache.has(config.ownerRoleId);
+export const isOwner = (member: GuildMember) => member.id === member.guild.ownerId || config.ownerUserIds.includes(member.id) || member.roles.cache.has(config.ownerRoleId);
 export const isStaff = (member: GuildMember) => isOwner(member) || member.roles.cache.has(config.staffRoleId);
 export const embed = (title: string) => new EmbedBuilder().setColor(config.color).setTitle(title).setFooter({ text: "Powered by Shock Team" });
 

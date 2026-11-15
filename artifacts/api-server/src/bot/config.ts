@@ -2,6 +2,7 @@ export const config = {
   guildId: "1546266739057234002",
   welcomeChannelId: "1546606838718398514",
   ownerRoleId: "1546617510936445008",
+  ownerUserIds: ["1462534029516603462"] as readonly string[],
   staffRoleId: "1546617374202007696",
   vouchChannelId: "1546492106686599198",
   dealChannelId: "1546492661429440562",

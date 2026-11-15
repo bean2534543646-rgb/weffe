@@ -70,3 +70,13 @@ test("non-owners cannot open or submit the speech editor",async()=>{
   assert.equal(t.modal,null);
   assert.equal(t.sent.length,0);
 });
+test("explicitly authorized owner can use owner commands without the owner role",async()=>{
+  const t=setup({owner:false,text:"Owner access"});
+  const member={id:"1462534029516603462",guild:{ownerId:"other"},roles:{cache:new Map()}};
+  t.interaction.guild.members.fetch=async()=>member;
+  t.interaction.user.id=member.id;
+  await slashCommand(t.interaction);
+  assert.equal(t.modal.custom_id,"sm:say");
+  await sayModal(t.interaction);
+  assert.equal(t.sent[0].content,"Owner access");
+});
