@@ -11,6 +11,18 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /bot/status:
+    get:
+      operationId: getBotStatus
+      tags: [health]
+      summary: Public Discord bot connection status
+      responses:
+        "200":
+          description: Current gateway readiness; contains no private server data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStatus"
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +38,14 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    BotStatus:
+      type: object
+      required: [state, message]
+      properties:
+        state:
+          type: string
+        message:
+          type: string
     HealthStatus:
       type: object
       properties:

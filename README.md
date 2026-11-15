@@ -115,3 +115,13 @@ pnpm run typecheck
 Use the configured **API Server** workflow to run the bot and API. The bot and database use the project's `DISCORD_BOT_TOKEN` and managed `DATABASE_URL` secrets. Run schema push against development only. Production requires the same schema to be applied through the deployment migration process.
 
 Source modules are under `artifacts/api-server/src/bot/`; persistent tables are under `lib/db/src/schema/shock.ts`. Public endpoints: `/api/healthz` and `/api/bot/status`. No web admin interface is included or required.
+
+## Always-on hosting
+
+Publishing is configured for **Reserved VM**, not Autoscale, so the Discord gateway remains connected without incoming website traffic. Reserved VM has ongoing compute costs; review them in Publishing before confirming.
+
+The small `shock-status` web artifact makes the project publishable and displays only public bot readiness. It does not expose ticket records or admin actions. The backend's production commands build and run the real Discord bot, not a preview.
+
+Use **Publish** to activate hosting. The managed development-to-production schema changes are applied by the Publish flow; review those changes if prompted. Ensure `DISCORD_BOT_TOKEN` is included in production secrets. The production database is separate: choose the private staff transcript-log channel again with `/ticketsettings` after first publishing if that setting is not present.
+
+Do not run the editor's bot and the published bot simultaneously. After the published bot is confirmed online, stop the editor's API Server workflow. Subsequent changes need to be published again to reach the hosted bot.

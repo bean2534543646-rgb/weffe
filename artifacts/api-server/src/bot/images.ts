@@ -1,5 +1,4 @@
 import sharp from "sharp";
-import { resolve } from "node:path";
 import type { Attachment } from "discord.js";
 
 const xml = (s: string) => s.replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
@@ -37,7 +36,8 @@ export async function uploadedImage(attachment: Attachment, kind: "proof" | "ava
 }
 
 export async function welcomeImage(name: string, avatarUrl: string, position: string) {
-  const bg = await sharp(resolve(process.cwd(), "assets/welcome-background.png"))
+  // Both development and production execute dist/index.mjs; avoid depending on cwd.
+  const bg = await sharp(new URL("../assets/welcome-background.png", import.meta.url).pathname)
     .resize(1000, 440, { fit: "cover" }).blur(9).png().toBuffer();
   const avatar = await sharp(await discordImage(avatarUrl), { limitInputPixels: 25_000_000 })
     .resize(154, 154).composite([{ input: Buffer.from('<svg width="154" height="154"><circle cx="77" cy="77" r="77" fill="white"/></svg>'), blend: "dest-in" }]).png().toBuffer();

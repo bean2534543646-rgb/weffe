@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Shock Market Bot"
+description = "A minimal public status page for the Shock Market Discord bot, enabling the bot service to be published with its always-running backend."
+version = "1.0.0"
+id = "artifacts/shock-status"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19040
+
+[services.development]
+run = "pnpm --filter @workspace/shock-status run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/shock-status", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/shock-status/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19040"
+BASE_PATH = "/"

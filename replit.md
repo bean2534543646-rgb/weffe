@@ -29,7 +29,7 @@ A Discord bot for Shock Market: welcome images, owner commands, private guided t
 
 ## Architecture decisions
 
-- This is a Discord bot, not a separate web dashboard; do not replace Discord features with a visual demo.
+- This is a Discord bot, not a separate web dashboard; the minimal public status page exists to support publishing and only displays gateway readiness.
 - The user wants closed ticket channels deleted. Save the transcript and successfully deliver it to a separate private staff log before deletion; keep the channel if archiving fails.
 - Transcript log destination was not provided: owners configure it with `/ticketsettings`.
 - Server Boost duration selection belongs to Server Boost, despite the original request briefly saying “nitro” in that sentence.
@@ -46,7 +46,7 @@ Keep customer names visible without pinging them. Only the configured staff role
 
 - Discord's user OAuth connector cannot log in a gateway bot. A bot token and privileged Server Members / Message Content intents are required.
 - Run only one gateway process per bot token.
-- Use the API Server workflow; its package working directory is required to resolve the welcome asset.
+- Use Reserved VM hosting, not Autoscale: the Discord gateway needs a continuous connection. The welcome asset resolves relative to the bundled server, independent of the production working directory.
 - No Discord actions have been verified live without a configured bot token.
 
 ## Pointers
