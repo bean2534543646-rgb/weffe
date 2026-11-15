@@ -1,10 +1,10 @@
 ---
-name: Main bot versus helper
-description: Distinguish the user's main Discord bot from the separate helper when handling hosting and credentials.
+name: Bot identity confirmation
+description: Avoid inferring different Discord bots from their display names when troubleshooting hosting.
 ---
 
-The user distinguishes the main bot from a separate helper bot. Hosting the helper is not a substitute for hosting the main bot.
+The main bot may have “helper” in its display name. Do not infer that it is a different bot from that name alone.
 
-**Why:** The user explicitly corrected repeated helper-bot troubleshooting when they wanted the main bot hosted.
+**Why:** The user confirmed the main bot's public ID matched the account previously misidentified as a separate helper. Assuming otherwise caused unnecessary credential requests.
 
-**How to apply:** Verify the bot identity through Discord before treating a replaced token as the intended main bot. If identities differ, obtain the intended bot's credentials through the secure secrets form; never request tokens in chat.
+**How to apply:** Compare the public bot ID confirmed by the user with Discord's authenticated identity. Once they match, investigate server membership and configuration rather than requesting another token because of the display name.

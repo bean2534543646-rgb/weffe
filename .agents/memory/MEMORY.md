@@ -1,2 +1,2 @@
 - [AI readiness checks](ai-readiness.md) — model listings and valid keys do not prove replies work; verify real generation with the configured prompt and JSON format.
-- [Main bot versus helper](bot-identity.md) — the user distinguishes the main bot from the helper; verify which identity a saved token represents before hosting.
+- [Bot identity confirmation](bot-identity.md) — “helper” in the bot's display name does not mean a separate bot; verify identity using the public bot ID.
