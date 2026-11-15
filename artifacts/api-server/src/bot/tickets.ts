@@ -58,9 +58,9 @@ export async function openTicket(guild: Guild, member: GuildMember, category: Ca
     });
     await db.update(shockTickets).set({ channelId: channel.id }).where(eq(shockTickets.id, id));
     const header = await channel.send({
-      content: `${display(member.displayName)} <@&${config.staffRoleId}>`,
+      content: `<@${member.id}> <@&${config.staffRoleId}>`,
       embeds: [ticketEmbed(guild, ticket)], components: [ticketButtons(id)],
-      allowedMentions: { parse: [], roles: [config.staffRoleId], users: [] },
+      allowedMentions: { parse: [], roles: [config.staffRoleId], users: [member.id] },
     });
     await channel.send({
       content: `Please read our terms before making any purchase: https://discord.com/channels/${config.guildId}/${config.tosChannelId}\n` +

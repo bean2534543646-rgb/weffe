@@ -65,7 +65,7 @@ The Continue button in Exchange is necessary because Discord cannot open a secon
 
 The ticket panel has no delivery option, seasonal messaging, happy-customer count, or S2L branding. Its footer is “Powered by Shock Team”. The originally named `S2L_Crypto` emoji is still resolved by name, as requested; it is not used as visible branding.
 
-Ticket channels are private to the customer, staff, owners, and bot. Opening a ticket pings **only staff role `1546617374202007696`**. The ticket header contains the chosen method, quantity, product, amount (“Discuss in ticket”), and additional answers. Problem Report tickets show details instead of payment fields. No top banner is added.
+Ticket channels are private to the customer, staff, owners, and bot. Opening a ticket pings **its creator and staff role `1546617374202007696`**, but nobody else. The ticket header contains the chosen method, quantity, product, amount (“Discuss in ticket”), and additional answers. Problem Report tickets show details instead of payment fields. No top banner is added.
 
 - **Claim:** staff or owners only. First successful claim wins.
 - **Close:** the ticket customer, staff, or owners can submit a closing reason. The form warns that closing deletes the channel.

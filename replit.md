@@ -40,7 +40,7 @@ Owner-only avatar/banner updates, formatted speech, vouch templates, approved-de
 
 ## User preferences
 
-Keep customer names visible without pinging them. Only the configured staff role is intentionally pinged when a ticket opens. Preserve `/say` formatting. Use supplied Shock Market branding, not S2L or seasonal branding.
+Welcome/leave messages and deal posts must not ping customers. When a new ticket opens, intentionally ping its creator and the configured staff role, but nobody else. Preserve `/say` formatting. Use supplied Shock Market branding, not S2L or seasonal branding.
 
 ## Gotchas
 
