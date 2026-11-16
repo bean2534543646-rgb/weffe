@@ -1,0 +1,3 @@
+node_modules/
+BOT-SETTINGS.env
+*.log

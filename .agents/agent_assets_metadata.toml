@@ -5,14 +5,14 @@ generated = []
 id = "Out3WorsWuq-mGwiAHIul"
 uri = "file://generated-artifacts/shock-market-discloud.zip"
 type = "unspecified"
-title = "Shock Market — Discloud package"
-description = "Compiled bot, Discloud configuration, welcome background, and database setup instructions. No secrets included."
+title = "Shock Market — Discloud ZIP"
+description = "Includes AI and BOT-SETTINGS.env: fill in your token, Gemini key and PostgreSQL URL privately before uploading."
 logical_id = "15d43de8-5a47-47ae-9088-839bccb63ca7"
-content_hash = "sha256:6b1f2d494f9f2cf7f206efc5e08e49ea6a43140ba8dbafff4fe41bdbefcd3f87"
-size = 1288976
-mtime_ms = 1794759105245
-storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:d40c28fd-26e4-4445-8d09-8a509ba0968e/15d43de8-5a47-47ae-9088-839bccb63ca7/92831ba5-f0a6-4cd7-a31d-6235a1de21a4"
-storage_version_token = "1794759113986580"
+content_hash = "sha256:cc998b3011409b947c3edc3ea435f57ed0535804b5057b009798b7ff900b3462"
+size = 1298160
+mtime_ms = 1794799479908
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:d40c28fd-26e4-4445-8d09-8a509ba0968e/15d43de8-5a47-47ae-9088-839bccb63ca7/d4474612-7441-4b9f-9d07-428fc36d3179"
+storage_version_token = "1794799486235353"
 content_type = "application/octet-stream"
 
 [[outputs]]

@@ -54,7 +54,8 @@ The user additionally requires that once an owner and the client have both spoke
 
 - Discord's user OAuth connector cannot log in a gateway bot. A bot token and privileged Server Members / Message Content intents are required.
 - Run only one gateway process per bot token.
-- The user now plans to host on Railway. Use the Railway export instructions (Serverless off, one replica, restart policy enabled). For Replit hosting only, use Reserved VM, not Autoscale: the Discord gateway needs a continuous connection.
+- The Railway export remains available (Serverless off, one replica, restart policy enabled). For Replit hosting only, use Reserved VM, not Autoscale: the Discord gateway needs a continuous connection.
+- The user switched to Discloud and explicitly wants to enter credentials in a file rather than website variables. The Discloud ZIP provides private BOT-SETTINGS.env placeholders loaded at startup; never embed real credentials in exported downloads.
 - `node scripts/export-discloud.mjs railway` creates the Railway download with private token placeholders, a health watchdog, and fatal-error logging. Credentials must not be embedded in downloads.
 - The welcome asset resolves relative to the bundled server, independent of the production working directory.
 - No Discord actions have been verified live without a configured bot token.
