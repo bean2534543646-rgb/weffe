@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
 import { installCrashGuards, startWatchdog } from "./runtime.mjs";
 
-// For private local use. Railway Variables take precedence over .env.
-if (existsSync(".env")) {
-  const existing = { ...process.env };
-  process.loadEnvFile(".env");
-  Object.assign(process.env, existing);
+// Visible private settings file for ZIP users. Railway Variables always win.
+const existing = { ...process.env };
+for (const file of [".env", "BOT-SETTINGS.env"]) {
+  if (existsSync(file)) process.loadEnvFile(file);
 }
+Object.assign(process.env, existing);
 process.env.NODE_ENV = "production";
 process.env.PORT ||= "8080";
 

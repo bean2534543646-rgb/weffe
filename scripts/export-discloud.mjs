@@ -26,6 +26,10 @@ for (const name of await readdir(path.join(root, "scripts", host))) {
   if (name.endsWith(".test.mjs")) continue;
   await cp(path.join(root, "scripts", host, name), path.join(staging, name));
 }
+if (host === "railway") {
+  await cp(path.join(root, "scripts/railway/BOT-SETTINGS.env.example"),
+    path.join(staging, "BOT-SETTINGS.env"));
+}
 
 const sharpPackage = JSON.parse(await readFile(path.join(root, "artifacts/api-server/node_modules/sharp/package.json"), "utf8"));
 const geminiPackage = JSON.parse(await readFile(path.join(root, "artifacts/api-server/node_modules/@google/genai/package.json"), "utf8"));

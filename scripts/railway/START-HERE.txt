@@ -1,0 +1,36 @@
+SHOCK MARKET — START HERE
+
+WHERE TO PUT YOUR TOKEN AND AI KEY
+Recommended for Railway / GitHub deployment:
+Railway > your bot service > Variables > add:
+  DISCORD_BOT_TOKEN   your Discord bot token
+  GEMINI_API_KEY      your Google AI Studio free-tier API key
+  DATABASE_URL       your Railway PostgreSQL connection reference
+  AI_ASSISTANCE_ENABLED   true
+
+Alternative for a PRIVATE direct folder deployment:
+Open BOT-SETTINGS.env in this folder. Replace the three PASTE_ values.
+The bot reads it automatically. Never share the filled file or commit it.
+It is ignored by Git, so use Railway Variables when deploying via GitHub.
+Actual credentials are NOT included in this ZIP or copied from Replit.
+
+DATABASE SETUP IS REQUIRED
+New EMPTY database: run schema.sql once.
+Existing bot database: run upgrade-inactivity.sql, NOT schema.sql.
+See README.txt for details. Never replace your existing database casually.
+
+AI TEST
+Open a NEW Other or Problem Report ticket. Do NOT claim it.
+Ask: "Discord notifications have no sound. What should I check?"
+Owners can test in their own tickets too.
+If another staff member speaks or claims, AI pauses.
+Old tickets already handed to staff/owners remain paused intentionally.
+Refunds, payments and order-specific issues need owners, not AI.
+Gemini free-tier quotas still apply; a new ticket does not reset Google's quota.
+
+RAILWAY
+Start command: npm start
+Serverless OFF, one replica, restart policy enabled.
+Stop the old bot before starting this copy.
+Keep Discord Server Members and Message Content intents enabled.
+Read README.txt for the complete deployment steps.

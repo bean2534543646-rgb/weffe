@@ -101,6 +101,15 @@ test("a staff reply pauses subsequent customer AI replies", async () => {
   assert.equal(t.requests.length, 0);
   assert.equal(t.ticket.details["AI assistance"], "Staff handling");
 });
+test("a staff member opening their own ticket can talk to AI as the customer", async () => {
+  const t = setup();
+  const message = t.message("How do I change my avatar?");
+  message.member.staff = true;
+  await ai.handleAiMessage(message);
+  assert.equal(t.requests.length, 1);
+  assert.equal(t.ticket.details["AI assistance"], undefined);
+  assert.match(t.sends[0].content, /Try Discord/);
+});
 test("claimed tickets and unrelated categories never call AI", async () => {
   const claimed = setup();
   claimed.ticket.claimedBy = "staff";

@@ -1,5 +1,6 @@
 node_modules/
 .env
+BOT-SETTINGS.env
 .env.*
 !.env.example
 *.log

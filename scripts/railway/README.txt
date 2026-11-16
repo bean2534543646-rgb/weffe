@@ -1,5 +1,9 @@
 SHOCK MARKET — RAILWAY PACKAGE
 
+Read START-HERE.txt first. The visible BOT-SETTINGS.env file has clearly labeled
+token, Gemini key and database placeholders for private direct deployments.
+Railway Variables are recommended and override files. Never commit filled secrets.
+
 TOKEN / DATABASE SETTINGS
 Recommended: Railway > bot service > Variables:
   DISCORD_BOT_TOKEN = paste your bot token here
@@ -81,6 +85,8 @@ phrases. Common secrets are redacted best-effort, not guaranteed.
 Say "owner" for a human. Refunds/disputes, uncertainty, API failures, missing AI
 configuration and usage limits notify the owner role once and pause AI replies.
 Staff replying or claiming also pauses AI. Owner handoffs survive restarts.
+The creator can talk to AI in their own ticket even when they are staff/owner.
+Test in a NEW unclaimed Other or Problem Report ticket; old handoffs stay paused.
 Make the owner role mentionable or grant the bot permission to mention all roles
 so owner-role alerts actually notify members. Routine AI messages never ping.
 No AI tools can approve refunds, change orders, or close tickets.

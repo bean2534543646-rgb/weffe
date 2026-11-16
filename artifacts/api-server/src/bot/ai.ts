@@ -139,7 +139,8 @@ export async function handleAiMessage(message: Message) {
   ));
   if (!ticket || !eligible(ticket)) return;
   const member = message.member ?? await message.guild!.members.fetch(message.author.id);
-  if (isStaff(member)) {
+  // An owner testing their own ticket is its customer, not a staff takeover.
+  if (message.author.id !== ticket.userId && isStaff(member)) {
     const [changed] = await db.update(shockTickets).set({
       details: sql`jsonb_set(${shockTickets.details}, '{AI assistance}', '"Staff handling"'::jsonb)`,
     }).where(and(eq(shockTickets.id, ticket.id), eq(shockTickets.status, "open"),

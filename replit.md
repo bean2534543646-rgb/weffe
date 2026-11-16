@@ -44,6 +44,8 @@ Welcome messages must ping the joining member only; leave messages and deal post
 
 The user wants free-tier AI, not paid OpenAI/Replit credits, and short, easy-to-understand replies. Use direct Gemini Developer API with a free-tier key, no paid-provider fallback, and concise replies capped at 50 words / 320 characters.
 
+For AI assistance, the ticket creator is the customer even if they have owner/staff access. Their own messages must not trigger staff takeover; another team member replying or claiming still pauses AI. Existing owner handoffs stay paused.
+
 Tickets use green/yellow/red emoji-product-client names. The user confirmed: yellow after 15 minutes of human inactivity, red 5 minutes later, auto-close 5 minutes after red. Yellow pings only owners and the client; human activity resets green, AI messages do not. Auto-close must preserve archive safeguards and send the requested apology DM only after deletion succeeds.
 
 The user additionally requires that once an owner and the client have both spoken, that ticket never turns yellow/red or auto-closes: it stays green. Staff/owner `$hold` makes a ticket white and prevents automatic closure; later activity must not remove the hold. Both exemptions persist across restarts; manual closure is still available.
