@@ -56,6 +56,7 @@ The user additionally requires that once an owner and the client have both spoke
 - Run only one gateway process per bot token.
 - The Railway export remains available (Serverless off, one replica, restart policy enabled). For Replit hosting only, use Reserved VM, not Autoscale: the Discord gateway needs a continuous connection.
 - The user switched to Discloud and explicitly wants to enter credentials in a file rather than website variables. The Discloud ZIP provides private BOT-SETTINGS.env placeholders loaded at startup; never embed real credentials in exported downloads.
+- The user's Discloud plan has a 100 MB RAM limit. The experimental lightweight build is NOT a supported 100 MB export: even without the web server, image processor, logging workers or Google SDK, a startup/provider smoke check exceeded the limit. Do not merely lower RAM in discloud.config or label this build compatible without new total-memory evidence.
 - `node scripts/export-discloud.mjs railway` creates the Railway download with private token placeholders, a health watchdog, and fatal-error logging. Credentials must not be embedded in downloads.
 - The welcome asset resolves relative to the bundled server, independent of the production working directory.
 - No Discord actions have been verified live without a configured bot token.

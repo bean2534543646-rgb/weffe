@@ -1,5 +1,5 @@
 import {
-  ActivityType, Client, Events, GatewayIntentBits, MessageFlags, Partials, Routes,
+  ActivityType, Client, Events, GatewayIntentBits, MessageFlags, Options, Partials, Routes,
   type Interaction,
 } from "discord.js";
 import { db, shockCounters, shockDrafts } from "@workspace/db";
@@ -61,6 +61,17 @@ export async function startBot() {
     return;
   }
   client = new Client({
+    ...(process.env.BOT_LOW_MEMORY === "true" ? {
+      makeCache: Options.cacheWithLimits({
+        ...Options.DefaultMakeCacheSettings,
+        MessageManager: 0,
+        GuildMemberManager: { maxSize: 20, keepOverLimit: member => member.id === member.client.user?.id },
+        UserManager: { maxSize: 40, keepOverLimit: user => user.id === user.client.user?.id },
+        PresenceManager: 0, VoiceStateManager: 0,
+        ReactionManager: 0, ReactionUserManager: 0,
+      }),
+      sweepers: { ...Options.DefaultSweeperSettings, messages: { interval: 60, lifetime: 60 } },
+    } : {}),
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMessageTyping],
     partials: [Partials.GuildMember, Partials.User],
     allowedMentions: noMentions,

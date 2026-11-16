@@ -1,4 +1,4 @@
-import { AttachmentBuilder, type GuildMember, type PartialGuildMember } from "discord.js";
+import { AttachmentBuilder, EmbedBuilder, type GuildMember, type PartialGuildMember } from "discord.js";
 import { db, shockCounters, shockWelcomes } from "@workspace/db";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { config } from "./config";
@@ -13,9 +13,15 @@ export async function memberJoined(member: GuildMember) {
   const position = ordinal(counter!.joins);
   const channel = await textChannel(member.guild, config.welcomeChannelId);
   const content = `Welcome to Shock Market! <@${member.id}>\nYou are the **${position} member**!`;
-  const image = await welcomeImage(member.user.username, member.user.displayAvatarURL({ extension: "png", size: 256 }), position);
+  const lightweight = process.env.BOT_LOW_MEMORY === "true";
+  const image = lightweight ? null : await welcomeImage(member.user.username, member.user.displayAvatarURL({ extension: "png", size: 256 }), position);
   const message = await channel.send({
-    content, files: [new AttachmentBuilder(image, { name: "welcome.png" })],
+    content,
+    ...(image ? { files: [new AttachmentBuilder(image, { name: "welcome.png" })] } : {
+      embeds: [new EmbedBuilder().setColor(config.color).setTitle("Welcome to Shock Market!")
+        .setDescription(`${display(member.user.username)}\nYou are the **${position} member**!`)
+        .setThumbnail(member.user.displayAvatarURL({ extension: "png", size: 128 }))],
+    }),
     allowedMentions: { parse: [], users: [member.id], roles: [] },
   });
   await db.insert(shockWelcomes).values({

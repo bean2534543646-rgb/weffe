@@ -1,2 +1,3 @@
 - [AI readiness checks](ai-readiness.md) — model listings and valid keys do not prove replies work; verify real generation with the configured prompt and JSON format.
 - [Bot identity confirmation](bot-identity.md) — “helper” in the bot's display name does not mean a separate bot; verify identity using the public bot ID.
+- [Bot memory limits](bot-memory-limits.md) — test total memory through networking and real AI calls; a smaller heap or RAM setting does not prove hosting compatibility.
