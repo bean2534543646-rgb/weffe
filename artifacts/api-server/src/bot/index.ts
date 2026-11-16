@@ -54,6 +54,12 @@ async function interaction(i: Interaction) {
 }
 
 export async function startBot() {
+  if (process.env.BOT_GATEWAY_ENABLED === "false") {
+    botStatus.state = "standby";
+    botStatus.message = "Workspace bot is paused to avoid duplicating the published bot.";
+    logger.info("Discord gateway disabled in this environment; the published bot handles Discord events.");
+    return;
+  }
   if (!process.env.DISCORD_BOT_TOKEN) {
     botStatus.state = "needs_token";
     botStatus.message = "Bot built. Add DISCORD_BOT_TOKEN securely and enable Server Members and Message Content intents to connect.";

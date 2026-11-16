@@ -6,30 +6,36 @@ import { display, emojiText, noMentions, ordinal } from "./ui";
 import { welcomeImage } from "./images";
 import { textChannel } from "./tickets";
 import { botError } from "./store";
+import { withWelcomeJoin } from "./welcome-guard";
 
 export async function memberJoined(member: GuildMember) {
-  const [counter] = await db.insert(shockCounters).values({ guildId: member.guild.id, joins: member.guild.memberCount })
-    .onConflictDoUpdate({ target: shockCounters.guildId, set: { joins: sql`${shockCounters.joins} + 1` } }).returning();
-  const position = ordinal(counter!.joins);
-  const channel = await textChannel(member.guild, config.welcomeChannelId);
-  const content = `Welcome to Shock Market! <@${member.id}>\nYou are the **${position} member**!`;
-  const lightweight = process.env.BOT_LOW_MEMORY === "true";
-  const image = lightweight ? null : await welcomeImage(member.user.username, member.user.displayAvatarURL({ extension: "png", size: 256 }), position);
-  const message = await channel.send({
-    content,
-    ...(image ? { files: [new AttachmentBuilder(image, { name: "welcome.png" })] } : {
-      embeds: [new EmbedBuilder().setColor(config.color).setTitle("Welcome to Shock Market!")
-        .setDescription(`${display(member.user.username)}\nYou are the **${position} member**!`)
-        .setThumbnail(member.user.displayAvatarURL({ extension: "png", size: 128 }))],
-    }),
-    allowedMentions: { parse: [], users: [member.id], roles: [] },
-  });
-  await db.insert(shockWelcomes).values({
-    key: `${member.guild.id}:${member.id}`, guildId: member.guild.id, userId: member.id,
-    username: member.user.username, channelId: channel.id, messageId: message.id,
-  }).onConflictDoUpdate({
-    target: shockWelcomes.key,
-    set: { username: member.user.username, channelId: channel.id, messageId: message.id, leftAt: null },
+  const joinedAt = member.joinedTimestamp ?? (await member.fetch(true)).joinedTimestamp;
+  if (!joinedAt) throw new Error("Could not confirm the member's join time.");
+  await withWelcomeJoin(`${member.guild.id}:${member.id}`, joinedAt, async (tx, nonce) => {
+    const [counter] = await tx.insert(shockCounters).values({ guildId: member.guild.id, joins: member.guild.memberCount })
+      .onConflictDoUpdate({ target: shockCounters.guildId, set: { joins: sql`${shockCounters.joins} + 1` } }).returning();
+    const position = ordinal(counter!.joins);
+    const channel = await textChannel(member.guild, config.welcomeChannelId);
+    const content = `Welcome to Shock Market! <@${member.id}>\nYou are the **${position} member**!`;
+    const lightweight = process.env.BOT_LOW_MEMORY === "true";
+    const image = lightweight ? null : await welcomeImage(member.user.username, member.user.displayAvatarURL({ extension: "png", size: 256 }), position);
+    const message = await channel.send({
+      content,
+      nonce, enforceNonce: true,
+      ...(image ? { files: [new AttachmentBuilder(image, { name: "welcome.png" })] } : {
+        embeds: [new EmbedBuilder().setColor(config.color).setTitle("Welcome to Shock Market!")
+          .setDescription(`${display(member.user.username)}\nYou are the **${position} member**!`)
+          .setThumbnail(member.user.displayAvatarURL({ extension: "png", size: 128 }))],
+      }),
+      allowedMentions: { parse: [], users: [member.id], roles: [] },
+    });
+    await tx.insert(shockWelcomes).values({
+      key: `${member.guild.id}:${member.id}`, guildId: member.guild.id, userId: member.id,
+      username: member.user.username, channelId: channel.id, messageId: message.id,
+    }).onConflictDoUpdate({
+      target: shockWelcomes.key,
+      set: { username: member.user.username, channelId: channel.id, messageId: message.id, leftAt: null },
+    });
   });
 }
 

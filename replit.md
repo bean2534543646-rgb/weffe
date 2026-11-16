@@ -54,6 +54,7 @@ The user additionally requires that once an owner and the client have both spoke
 
 - Discord's user OAuth connector cannot log in a gateway bot. A bot token and privileged Server Members / Message Content intents are required.
 - Run only one gateway process per bot token.
+- With the Reserved VM deployment running, development BOT_GATEWAY_ENABLED=false keeps the workspace API in standby. Do not re-enable its gateway or start an exported copy with the same token while production is connected; this duplicates welcomes and makes ticket interactions conflict. Production remains enabled unless explicitly disabled in its own environment.
 - The Railway export remains available (Serverless off, one replica, restart policy enabled). For Replit hosting only, use Reserved VM, not Autoscale: the Discord gateway needs a continuous connection.
 - The user switched to Discloud and explicitly wants to enter credentials in a file rather than website variables. The Discloud ZIP provides private BOT-SETTINGS.env placeholders loaded at startup; never embed real credentials in exported downloads.
 - The user's Discloud plan has a 100 MB RAM limit. The experimental lightweight build is NOT a supported 100 MB export: even without the web server, image processor, logging workers or Google SDK, a startup/provider smoke check exceeded the limit. Do not merely lower RAM in discloud.config or label this build compatible without new total-memory evidence.
