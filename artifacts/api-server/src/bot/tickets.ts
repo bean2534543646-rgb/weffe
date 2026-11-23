@@ -112,7 +112,7 @@ export async function ticketButton(interaction: ButtonInteraction) {
   }
   if (!isStaff(member) && ticket.userId !== member.id) throw new Error("Only the customer or staff can close this ticket.");
   return interaction.showModal(modal(`sm:closeform:${ticket.id}`, "Close and delete ticket", [
-    { id: "reason", label: "Closing deletes this channel — reason", paragraph: true, max: 800 },
+    { id: "reason", label: "Closing deletes this channel — reason (optional)", paragraph: true, max: 800, required: false },
   ]));
 }
 
@@ -126,7 +126,7 @@ export async function closeTicket(interaction: ModalSubmitInteraction) {
   const closed = await ticketJob(interaction.channelId!, () => closeTicketChannel({
     ticket, guild: interaction.guild!, client: interaction.client,
     actor: { id: member.id, name: member.displayName },
-    reason: interaction.fields.getTextInputValue("reason"),
+    reason: interaction.fields.getTextInputValue("reason").trim() || "Closed",
     announce: message => interaction.editReply(message),
   }));
   if (!closed) await interaction.editReply("This ticket is already closed or being closed.");

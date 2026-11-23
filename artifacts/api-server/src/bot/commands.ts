@@ -5,7 +5,9 @@ export const commands = [
   new SlashCommandBuilder().setName("changepfp").setDescription("Owner: change the bot's profile picture")
     .addAttachmentOption(o => o.setName("image").setDescription("New bot profile picture").setRequired(true)),
   new SlashCommandBuilder().setName("changerbanner").setDescription("Owner: change the bot's banner")
-    .addAttachmentOption(o => o.setName("image").setDescription("New bot banner").setRequired(true)),
+    .addAttachmentOption(o => o.setName("image").setDescription("New bot banner (animated GIFs up to 25 MB)").setRequired(true)),
+  new SlashCommandBuilder().setName("changebanner").setDescription("Owner: change the bot's banner")
+    .addAttachmentOption(o => o.setName("image").setDescription("New bot banner (animated GIFs up to 25 MB)").setRequired(true)),
   new SlashCommandBuilder().setName("vouchformat").setDescription("Owner: generate a customer's vouch message")
     .addStringOption(o => o.setName("user").setDescription("Seller").setRequired(true).addChoices(
       ...config.vouchUsers.map(id => ({ name: id, value: id }))

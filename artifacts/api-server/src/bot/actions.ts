@@ -62,7 +62,7 @@ export async function slashCommand(i: ChatInputCommandInteraction) {
     }]));
   }
   await i.deferReply({ flags: MessageFlags.Ephemeral });
-  if (i.commandName === "changepfp" || i.commandName === "changerbanner") {
+  if (i.commandName === "changepfp" || i.commandName === "changerbanner" || i.commandName === "changebanner") {
     const isAvatar = i.commandName === "changepfp";
     const image = await uploadedImage(i.options.getAttachment("image", true), isAvatar ? "avatar" : "banner");
     await i.client.user.edit(isAvatar ? { avatar: image } : { banner: image });
@@ -154,7 +154,7 @@ export async function prefixCommand(message: Message) {
     const attachment = message.attachments.first();
     if (!attachment) {
       await message.reply({
-        content: `Attach an image to the same message as \`${cmd}\`. The image must be smaller than 8 MB.`,
+        content: `Attach an image to the same message as \`${cmd}\`. The image must be smaller than ${cmd === "$changebanner" ? 25 : 8} MB.`,
         allowedMentions: noMentions,
       });
       return;
@@ -173,7 +173,7 @@ export async function prefixCommand(message: Message) {
     } catch (error) {
       botError(`prefix ${cmd}`, error);
       await progress.edit({
-        content: `Couldn't update the bot's ${label}. Use a PNG, JPG, WebP, GIF, or AVIF image smaller than 8 MB. If you've changed it recently, Discord may be rate-limiting changes; please try again later.`,
+        content: `Couldn't update the bot's ${label}. Use a PNG, JPG, WebP, GIF, or AVIF image smaller than ${isAvatar ? 8 : 25} MB. If you've changed it recently, Discord may be rate-limiting changes; please try again later.`,
         allowedMentions: noMentions,
       });
     }

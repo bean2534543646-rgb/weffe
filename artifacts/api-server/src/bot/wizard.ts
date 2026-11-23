@@ -2,7 +2,7 @@ import { MessageFlags, type StringSelectMenuInteraction, type ModalSubmitInterac
 import { db, shockDrafts, type WizardData } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { categories, decorationTypes, isCategory } from "./config";
-import { buttonRow, embed, emojiText, modal, noMentions, select } from "./ui";
+import { buttonRow, embed, emojiText, modal, noMentions, select, ticketCategorySelect } from "./ui";
 import { getDraft, newDraft, saveDraft } from "./store";
 import { openTicket } from "./tickets";
 
@@ -82,7 +82,20 @@ export async function startWizard(i: StringSelectMenuInteraction) {
 export async function wizardStep(i: Interaction) {
   const [, , id, stage] = i.customId.split(":");
   if (!i.guild) throw new Error("Server unavailable.");
-  const draft = await getDraft(id!, i.guild.id, i.user.id);
+  let draft;
+  try {
+    draft = await getDraft(id!, i.guild.id, i.user.id);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("This form expired or belongs to someone else")) {
+      return i.reply({
+        content: "That ticket form expired. Choose a category below to start a fresh one.",
+        components: [ticketCategorySelect(i.guild)],
+        flags: MessageFlags.Ephemeral,
+        allowedMentions: noMentions,
+      });
+    }
+    throw error;
+  }
   const data = draft.data;
   if (data.stage !== stage) throw new Error("That step is no longer active. Use the most recent form.");
   if (i.isButton() && stage === "wantbutton") {

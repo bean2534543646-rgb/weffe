@@ -102,10 +102,7 @@ export type GetBotStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getB
 export type GetBotStatusQueryError = ErrorType<unknown>
 
 
-/**
- * @summary Public Discord bot connection status
- */
-
+/** @summary Public Discord bot connection status */
 export function useGetBotStatus<TData = Awaited<ReturnType<typeof getBotStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBotStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
@@ -181,9 +178,9 @@ export type HealthCheckQueryError = ErrorType<unknown>
 
 
 /**
+ * Returns server health status
  * @summary Health check
  */
-
 export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
   options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 

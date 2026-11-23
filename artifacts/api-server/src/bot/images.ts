@@ -3,7 +3,7 @@ import type { Attachment } from "discord.js";
 
 const xml = (s: string) => s.replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
 
-export async function discordImage(url: string): Promise<Buffer> {
+export async function discordImage(url: string, maxBytes = 8 * 1024 * 1024): Promise<Buffer> {
   const parsed = new URL(url);
   if (parsed.protocol !== "https:" || !["cdn.discordapp.com", "media.discordapp.net"].includes(parsed.hostname)) {
     throw new Error("Please use an image uploaded directly to Discord.");
@@ -14,9 +14,9 @@ export async function discordImage(url: string): Promise<Buffer> {
   let size = 0;
   for await (const chunk of response.body) {
     size += chunk.length;
-    if (size > 8 * 1024 * 1024) {
+    if (size > maxBytes) {
       await response.body.cancel().catch(() => {});
-      throw new Error("Image must be smaller than 8 MB.");
+      throw new Error(`Image must be smaller than ${Math.floor(maxBytes / (1024 * 1024))} MB.`);
     }
     chunks.push(chunk);
   }
@@ -24,13 +24,17 @@ export async function discordImage(url: string): Promise<Buffer> {
 }
 
 export async function uploadedImage(attachment: Attachment, kind: "proof" | "avatar" | "banner") {
-  if (!attachment.contentType?.startsWith("image/") || attachment.size > 8 * 1024 * 1024) {
-    throw new Error("Please attach an image smaller than 8 MB.");
+  const maxBytes = kind === "banner" ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
+  if (!attachment.contentType?.startsWith("image/") || attachment.size > maxBytes) {
+    throw new Error(`Please attach an image smaller than ${Math.floor(maxBytes / (1024 * 1024))} MB.`);
   }
-  const source = await discordImage(attachment.url);
+  const source = await discordImage(attachment.url, maxBytes);
   const image = sharp(source, { limitInputPixels: 25_000_000 });
   const metadata = await image.metadata();
   if (!["jpeg", "png", "webp", "gif", "avif"].includes(metadata.format ?? "")) throw new Error("Use a PNG, JPG, WebP, GIF, or AVIF image.");
+  // Keep animated GIF bytes intact. Re-encoding through Sharp would flatten the
+  // animation, so pass the original validated asset to Discord for banners.
+  if (kind === "banner" && metadata.format === "gif" && (metadata.pages ?? 1) > 1) return source;
   const sizes = kind === "avatar" ? [512, 512] : kind === "banner" ? [1200, 480] : [1600, 1600];
   return image.resize(sizes[0], sizes[1], { fit: kind === "proof" ? "inside" : "cover", withoutEnlargement: kind === "proof" }).png().toBuffer();
 }

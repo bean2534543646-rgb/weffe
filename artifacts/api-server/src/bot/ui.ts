@@ -43,20 +43,24 @@ export function ticketPanel(guild: Guild) {
       "• Trusted — Every solution is checked before delivery.\n" +
       "• Support — We're with you from start to finish."
     )],
-    components: [select(guild, "sm:category", "Choose your ticket category…", [
-      ...Object.entries(categories).map(([value, c]) => ({ label: c.label, value, emoji: c.emoji })),
-      { label: "Reset selection", value: "reset", emoji: "reset~1" },
-    ])],
+    components: [ticketCategorySelect(guild)],
     allowedMentions: noMentions,
   };
 }
 
-export function modal(id: string, title: string, fields: { id: string; label: string; paragraph?: boolean; max?: number; value?: string }[]) {
+export function ticketCategorySelect(guild: Guild, customId = "sm:category") {
+  return select(guild, customId, "Choose your ticket category…", [
+    ...Object.entries(categories).map(([value, c]) => ({ label: c.label, value, emoji: c.emoji })),
+    { label: "Reset selection", value: "reset", emoji: "reset~1" },
+  ]);
+}
+
+export function modal(id: string, title: string, fields: { id: string; label: string; paragraph?: boolean; max?: number; value?: string; required?: boolean }[]) {
   return new ModalBuilder().setCustomId(id).setTitle(title).addComponents(
     fields.map(f => {
       const input = new TextInputBuilder().setCustomId(f.id).setLabel(f.label)
         .setStyle(f.paragraph ? TextInputStyle.Paragraph : TextInputStyle.Short)
-        .setMaxLength(f.max ?? 300).setRequired(true);
+        .setMaxLength(f.max ?? 300).setRequired(f.required ?? true);
       if (f.value !== undefined) input.setValue(f.value);
       return new ActionRowBuilder<TextInputBuilder>().addComponents(input);
     })
@@ -70,7 +74,7 @@ export function ticketButtons(id: string, claimed?: string | null) {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder().setCustomId(`sm:claim:${id}`).setLabel(claimed ? `Claimed by ${claimed}`.slice(0, 80) : "Claim")
       .setStyle(ButtonStyle.Success).setDisabled(!!claimed),
-    new ButtonBuilder().setCustomId(`sm:close:${id}`).setLabel("Close").setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId(`sm:close:${id}`).setLabel("Close ticket").setStyle(ButtonStyle.Danger),
   );
 }
 
