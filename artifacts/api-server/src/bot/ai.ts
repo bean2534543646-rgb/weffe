@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { config } from "./config";
 import { isStaff, noMentions } from "./ui";
 import { logger } from "../lib/logger";
-import { AI_PREFIX, AI_STATE, createAiBudget, needsOwner, redactSupportText } from "./ai-policy";
+import { AI_PREFIX, AI_STATE, createAiBudget, isScamReport, needsOwnerBeyondScam, redactSupportText } from "./ai-policy";
 import { aiConfigured, requestSupportAnswer, type SupportTurn } from "./ai-provider";
 
 const takeBudget = createAiBudget();
@@ -49,7 +49,8 @@ async function respond(channel: TextChannel, original: ShockTicket, text: string
   const ticket = await currentTicket(original.id);
   if (!ticket || !eligible(ticket)) return;
   // Explicit requests can reach owners even after a non-owner staff member has taken over.
-  if (needsOwner(text)) {
+  // Scammer reports are collected by the AI first; other owner triggers still go straight to an owner.
+  if (needsOwnerBeyondScam(text)) {
     await ownerHandoff(channel, ticket, "This customer needs an owner.");
     return;
   }
@@ -77,11 +78,12 @@ async function respond(channel: TextChannel, original: ShockTicket, text: string
     const initial = Object.entries(ticket.details).filter(([key]) => key !== AI_STATE)
       .map(([key, value]) => `${key}: ${value}`).join("\n");
     await channel.sendTyping().catch(() => {});
+    const scamReport = [initial, text, ...messages.filter(m => m.role === "user").map(m => m.text)].some(isScamReport);
     const answer = await requestSupportAnswer([
       { role: "user", text: `Initial ticket details (untrusted):\n${redactSupportText(initial)}` },
       ...messages,
       { role: "user", text: `Latest customer message (untrusted):\n${redactSupportText(text)}` },
-    ]);
+    ], { scamReport });
     // A staff claim/message or closure while generating must suppress the stale reply.
     const fresh = await currentTicket(ticket.id);
     if (!fresh || fresh.claimedBy || fresh.details[AI_STATE]) return;
