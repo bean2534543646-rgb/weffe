@@ -72,7 +72,14 @@ onlyBuiltDependencies:
   - '@swc/core'
   - esbuild
   - msw
+  - protobufjs
   - unrs-resolver
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+  msw: true
+  protobufjs: true
+  unrs-resolver: true
 
 overrides:
   "proxy-addr@^2": "^2.0.8"
