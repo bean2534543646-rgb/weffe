@@ -2,8 +2,9 @@ import {
   ActivityType, Client, DefaultWebSocketManagerOptions, Events, GatewayIntentBits, MessageFlags, Options, Partials, Routes,
   type Interaction,
 } from "discord.js";
-import { db, shockCounters, shockDrafts } from "@workspace/db";
-import { eq, lt } from "drizzle-orm";
+import { db, shockCounters, shockDrafts, shockTickets } from "@workspace/db";
+import { and, eq, lt } from "drizzle-orm";
+import { createWatcher, idleStatus } from "./watching";
 import { config } from "./config";
 import { commands } from "./commands";
 import { botError } from "./store";
@@ -133,7 +134,12 @@ export async function startBot() {
       await ready.rest.put(Routes.applicationGuildCommands(ready.user.id, config.guildId), { body: data });
       await recoverTickets(guild);
       await checkExistingConversations(guild);
-      ready.user.setActivity("Shock Market tickets", { type: ActivityType.Watching });
+      ready.user.setActivity(idleStatus, { type: ActivityType.Watching });
+      const watchTickets = createWatcher({
+        openTickets: () => db.select({ id: shockTickets.id, username: shockTickets.username }).from(shockTickets)
+          .where(and(eq(shockTickets.guildId, config.guildId), eq(shockTickets.status, "open"))),
+        setStatus: text => ready.user.setActivity(text, { type: ActivityType.Watching }),
+      });
       botStatus.state = "online";
       botStatus.message = "Shock Market bot is online.";
       logger.info("Shock Market bot connected; server commands registered.");
@@ -143,6 +149,7 @@ export async function startBot() {
         ticking = true;
         void Promise.all([
           idleReminders(ready),
+          watchTickets(),
           db.delete(shockDrafts).where(lt(shockDrafts.expiresAt, new Date())),
         ]).catch(e => botError("maintenance", e)).finally(() => { ticking = false; });
       }, 60_000);
