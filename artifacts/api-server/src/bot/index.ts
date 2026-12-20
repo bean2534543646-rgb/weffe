@@ -1,5 +1,5 @@
 import {
-  ActivityType, Client, Events, GatewayIntentBits, MessageFlags, Options, Partials, Routes,
+  ActivityType, Client, DefaultWebSocketManagerOptions, Events, GatewayIntentBits, MessageFlags, Options, Partials, Routes,
   type Interaction,
 } from "discord.js";
 import { db, shockCounters, shockDrafts } from "@workspace/db";
@@ -66,6 +66,8 @@ export async function startBot() {
     logger.warn("Discord bot is waiting for DISCORD_BOT_TOKEN. The bot is not online.");
     return;
   }
+  // Identify as the Discord iOS app so the bot shows the phone (mobile) status icon.
+  Object.assign(DefaultWebSocketManagerOptions.identifyProperties, { os: "iOS", browser: "Discord iOS", device: "Discord iOS" });
   client = new Client({
     ...(process.env.BOT_LOW_MEMORY === "true" ? {
       makeCache: Options.cacheWithLimits({
