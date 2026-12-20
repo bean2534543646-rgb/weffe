@@ -138,7 +138,15 @@ export async function startBot() {
       const watchTickets = createWatcher({
         openTickets: () => db.select({ id: shockTickets.id, username: shockTickets.username }).from(shockTickets)
           .where(and(eq(shockTickets.guildId, config.guildId), eq(shockTickets.status, "open"))),
-        setStatus: text => ready.user.setActivity(text, { type: ActivityType.Watching }),
+        // discord.js drops `timestamps` from presences, so send the gateway presence update directly.
+        // Discord shows its own elapsed timer under "Watching" from the start time.
+        setStatus: (text, startedAt) => (ready.ws as unknown as { broadcast(packet: unknown): void }).broadcast({
+          op: 3,
+          d: {
+            since: null, afk: false, status: "online",
+            activities: [{ name: text, type: ActivityType.Watching, ...(startedAt ? { timestamps: { start: startedAt } } : {}) }],
+          },
+        }),
       });
       botStatus.state = "online";
       botStatus.message = "Shock Market bot is online.";
