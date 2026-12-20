@@ -8,7 +8,7 @@ const mocks={
     export const noMentions={parse:[],repliedUser:false};
     export const display=x=>x;export const embed=()=>{};export const emojiText=()=>{};
     export const modal=()=>{};export const ticketPanel=()=>{};`,
-  "./tickets":`export const textChannel=()=>{};export const holdTicket=async(id,client)=>{
+  "./tickets":`export const textChannel=()=>{};export const closeTicketFromMessage=async()=>{};export const holdTicket=async(id,client)=>{
     globalThis.__holdCalls.push(id);
     if(!client.validTicket)throw new Error("Use $hold inside an open ticket.");
   };`,

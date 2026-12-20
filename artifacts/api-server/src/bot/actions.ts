@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { config, tos } from "./config";
 import { display, embed, emojiText, isOwner, isStaff, modal, noMentions, ticketPanel } from "./ui";
 import { uploadedImage } from "./images";
-import { holdTicket, textChannel } from "./tickets";
+import { closeTicketFromMessage, holdTicket, textChannel } from "./tickets";
 import { createTranscript, transcriptFile } from "./transcript";
 import { botError } from "./store";
 
@@ -132,8 +132,12 @@ export async function slashCommand(i: ChatInputCommandInteraction) {
 export async function prefixCommand(message: Message) {
   if (!message.guild || message.guildId !== config.guildId || message.author.bot) return;
   const cmd = message.content.trim().toLowerCase();
-  if (!["$ticketpanel", "$tospanel", "$changepfp", "$changebanner", "$hold"].includes(cmd)) return;
+  if (!["$ticketpanel", "$tospanel", "$changepfp", "$changebanner", "$hold", "$close"].includes(cmd)) return;
   const member = await message.guild.members.fetch(message.author.id);
+  if (cmd === "$close") {
+    await closeTicketFromMessage(message);
+    return;
+  }
   if (cmd === "$hold") {
     if (!isStaff(member)) {
       await message.reply({ content: "Only the Shock Market team can put a ticket on hold.", allowedMentions: noMentions });
