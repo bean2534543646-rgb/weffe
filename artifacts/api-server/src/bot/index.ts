@@ -5,6 +5,7 @@ import {
 import { db, shockCounters, shockDrafts, shockTickets } from "@workspace/db";
 import { and, eq, lt } from "drizzle-orm";
 import { createWatcher, idleStatus } from "./watching";
+import { enforceName, sweepNames } from "./name-guard";
 import { config } from "./config";
 import { commands } from "./commands";
 import { botError } from "./store";
@@ -12,7 +13,7 @@ import { closeTicket, idleReminders, recordActivity, recoverTickets, ticketButto
 import { memberJoined, memberLeft } from "./welcome";
 import { prefixCommand, sayModal, slashCommand } from "./actions";
 import { startWizard, wizardStep } from "./wizard";
-import { isOwner, noMentions } from "./ui";
+import { isOwner, isStaff, noMentions } from "./ui";
 import { checkExistingConversations } from "./ticket-conversations";
 import { logger } from "../lib/logger";
 import { handleAiMessage } from "./ai";
@@ -94,7 +95,17 @@ export async function startBot() {
   };
   bot.on(Events.InteractionCreate, i => { void interaction(i).catch(e => botError("interaction dispatch", e)); });
   bot.on(Events.GuildMemberAdd, member => {
-    if (member.guild.id === config.guildId) memberEvent(member.id, () => memberJoined(member));
+    if (member.guild.id === config.guildId) {
+      memberEvent(member.id, () => memberJoined(member));
+      void enforceName(member, isStaff);
+    }
+  });
+  bot.on(Events.GuildMemberUpdate, (_old, member) => {
+    if (member.guild.id === config.guildId) void enforceName(member, isStaff);
+  });
+  bot.on(Events.UserUpdate, (_old, user) => {
+    const member = bot.guilds.cache.get(config.guildId)?.members.cache.get(user.id);
+    if (member) void enforceName(member, isStaff);
   });
   bot.on(Events.GuildMemberRemove, member => {
     if (member.guild.id === config.guildId) memberEvent(member.id, () => memberLeft(member));
@@ -134,6 +145,8 @@ export async function startBot() {
       await ready.rest.put(Routes.applicationGuildCommands(ready.user.id, config.guildId), { body: data });
       await recoverTickets(guild);
       await checkExistingConversations(guild);
+      void sweepNames(guild, isStaff).then(n => n && logger.info({ renamed: n }, "Renamed members with shop/bio names"))
+        .catch(e => botError("name sweep", e));
       ready.user.setActivity(idleStatus, { type: ActivityType.Watching });
       const watchTickets = createWatcher({
         openTickets: () => db.select({ id: shockTickets.id, username: shockTickets.username }).from(shockTickets)
