@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {build} from "esbuild";
 const mocks={
   "@workspace/db":"export const db={};export const shockSettings={};export const shockTickets={};",
-  "./tickets":`export const holdTicket=()=>{};export const textChannel=async()=>({
+  "./tickets":`export const closeTicketFromMessage=async()=>{};export const holdTicket=()=>{};export const textChannel=async()=>({
     send:async payload=>globalThis.__say.sent.push(payload)
   });`,
   "./images":"export const uploadedImage=()=>{};",

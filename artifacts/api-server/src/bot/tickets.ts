@@ -1,6 +1,6 @@
 import {
   ChannelType, MessageFlags, PermissionFlagsBits, type Guild, type GuildMember,
-  type TextChannel, type Client, type ButtonInteraction, type ModalSubmitInteraction,
+  type TextChannel, type Client, type ButtonInteraction, type ModalSubmitInteraction, type Message,
 } from "discord.js";
 import { db, shockTickets, type OrderDetails, type ShockTicket } from "@workspace/db";
 import { and, eq, inArray, isNull, lt } from "drizzle-orm";
@@ -112,7 +112,7 @@ export async function ticketButton(interaction: ButtonInteraction) {
   }
   if (!isStaff(member) && ticket.userId !== member.id) throw new Error("Only the customer or staff can close this ticket.");
   return interaction.showModal(modal(`sm:closeform:${ticket.id}`, "Close and delete ticket", [
-    { id: "reason", label: "Closing deletes this channel — reason (optional)", paragraph: true, max: 800, required: false },
+    { id: "reason", label: "Reason (this deletes the channel)", paragraph: true, max: 800, required: false },
   ]));
 }
 
@@ -130,6 +130,36 @@ export async function closeTicket(interaction: ModalSubmitInteraction) {
     announce: message => interaction.editReply(message),
   }));
   if (!closed) await interaction.editReply("This ticket is already closed or being closed.");
+}
+
+/** `$close` in a ticket channel: same archive-then-delete path as the Close button. */
+export async function closeTicketFromMessage(message: Message) {
+  const member = message.member ?? await message.guild!.members.fetch(message.author.id);
+  const [ticket] = await db.select().from(shockTickets).where(and(
+    eq(shockTickets.channelId, message.channelId), eq(shockTickets.status, "open"),
+  ));
+  if (!ticket) {
+    await message.reply({ content: "Use $close inside an open ticket.", allowedMentions: noMentions });
+    return;
+  }
+  if (!isStaff(member) && ticket.userId !== member.id) {
+    await message.reply({ content: "Only the customer or staff can close this ticket.", allowedMentions: noMentions });
+    return;
+  }
+  automaticCloses.get(message.channelId)?.abort();
+  try {
+    const closed = await ticketJob(message.channelId, () => closeTicketChannel({
+      ticket, guild: message.guild!, client: message.client,
+      actor: { id: member.id, name: member.displayName },
+      reason: "Closed with $close",
+      announce: async text => (await textChannel(message.guild!, message.channelId)).send({ content: text, allowedMentions: noMentions }),
+    }));
+    if (!closed) await message.reply({ content: "This ticket is already closed or being closed.", allowedMentions: noMentions });
+  } catch (error) {
+    await message.reply({
+      content: error instanceof Error ? error.message : "Couldn't close this ticket.", allowedMentions: noMentions,
+    }).catch(e => botError("close reply", e));
+  }
 }
 
 export async function recordActivity(channelId: string, client?: Client, actor?: { userId: string; owner: boolean }) {
