@@ -4,6 +4,10 @@ export const config = {
   ownerRoleId: "1546617510936445008",
   ownerUserIds: ["1462534029516603462"] as readonly string[],
   staffRoleId: "1546617374202007696",
+  // Mentioned in every new ticket's header, together with the staff role.
+  extraPingRoleIds: ["1572042925305635017", "1546617330283454494", "1575676411698487447"] as readonly string[],
+  // Can see and write in every ticket, like staff.
+  ticketAccessUserIds: ["369229188525457409"] as readonly string[],
   vouchChannelId: "1546492106686599198",
   dealChannelId: "1546492661429440562",
   tosChannelId: "1549230191836930132",

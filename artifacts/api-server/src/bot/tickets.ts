@@ -44,6 +44,7 @@ export async function openTicket(guild: Guild, member: GuildMember, category: Ca
     throw error;
   }
   let channel: TextChannel | undefined;
+  const pingRoles = [config.staffRoleId, ...config.extraPingRoleIds];
   try {
     const access = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks];
     channel = await guild.channels.create({
@@ -54,14 +55,15 @@ export async function openTicket(guild: Guild, member: GuildMember, category: Ca
         { id: member.id, allow: access },
         { id: config.staffRoleId, allow: access },
         { id: config.ownerRoleId, allow: access },
+        ...config.ticketAccessUserIds.filter(id => id !== member.id).map(id => ({ id, allow: access })),
         { id: guild.client.user.id, allow: [...access, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles] },
       ],
     });
     await db.update(shockTickets).set({ channelId: channel.id }).where(eq(shockTickets.id, id));
     const header = await channel.send({
-      content: `<@${member.id}> <@&${config.staffRoleId}>`,
+      content: `<@${member.id}> ${pingRoles.map(r => `<@&${r}>`).join(" ")}`,
       embeds: [ticketEmbed(guild, ticket)], components: [ticketButtons(id)],
-      allowedMentions: { parse: [], roles: [config.staffRoleId], users: [member.id] },
+      allowedMentions: { parse: [], roles: pingRoles, users: [member.id] },
     });
     await channel.send({
       content: `Please read our terms before making any purchase: https://discord.com/channels/${config.guildId}/${config.tosChannelId}\n` +
@@ -279,6 +281,22 @@ async function advanceIdleTicket(client: Client, id: string) {
       idleStage: ticket.idleStage, idleStageAt: ticket.idleStageAt, reminderSentAt: ticket.reminderSentAt,
     }).where(and(eq(shockTickets.id, id), eq(shockTickets.idleStage, action), eq(shockTickets.idleStageAt, now)));
     throw error;
+  }
+}
+
+/** Gives the configured access users view and write rights in tickets that were opened before they were added. */
+export async function grantTicketAccess(guild: Guild) {
+  const open = await db.select().from(shockTickets).where(and(eq(shockTickets.guildId, guild.id), eq(shockTickets.status, "open")));
+  const access = { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true };
+  for (const ticket of open) {
+    if (!ticket.channelId) continue;
+    try {
+      const channel = await textChannel(guild, ticket.channelId);
+      for (const userId of config.ticketAccessUserIds) {
+        if (userId === ticket.userId || channel.permissionOverwrites.cache.get(userId)?.allow.has(PermissionFlagsBits.ViewChannel)) continue;
+        await channel.permissionOverwrites.edit(userId, access);
+      }
+    } catch (error) { botError("grant ticket access", error); }
   }
 }
 

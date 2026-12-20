@@ -8,7 +8,7 @@ import { createWatcher, idleStatus } from "./watching";
 import { config } from "./config";
 import { commands } from "./commands";
 import { botError } from "./store";
-import { closeTicket, idleReminders, recordActivity, recoverTickets, ticketButton } from "./tickets";
+import { closeTicket, grantTicketAccess, idleReminders, recordActivity, recoverTickets, ticketButton } from "./tickets";
 import { memberJoined, memberLeft } from "./welcome";
 import { prefixCommand, sayModal, slashCommand } from "./actions";
 import { startWizard, wizardStep } from "./wizard";
@@ -133,6 +133,7 @@ export async function startBot() {
       }
       await ready.rest.put(Routes.applicationGuildCommands(ready.user.id, config.guildId), { body: data });
       await recoverTickets(guild);
+      await grantTicketAccess(guild);
       await checkExistingConversations(guild);
       ready.user.setActivity(idleStatus, { type: ActivityType.Watching });
       const watchTickets = createWatcher({
