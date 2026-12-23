@@ -12,6 +12,12 @@ export function shortAiReply(text: string) {
   return space < 0 ? "Please describe the problem briefly so I can help." : limited.slice(0, space).trimEnd() + "…";
 }
 
+const scamWords = /\b(?:scam(?:s|mer|mers|med|ming)?|scammed|fraud(?:ster|sters)?|rip(?:ped)?[ -](?:me[ -])?off)\b/gi;
+/** True when text is about a scammer/fraud report. These are collected by the AI first, then handed to an owner. */
+export const isScamReport = (text: string) => new RegExp(scamWords.source, "i").test(text);
+/** Owner triggers other than the scam words themselves (refunds, "owner please", payment disputes...). */
+export const needsOwnerBeyondScam = (text: string) => needsOwner(text.replace(scamWords, " "));
+
 export function needsOwner(text: string) {
   return /\b(owner|human|real person|manager|refund|chargeback|scam(?:med)?|dispute|payment (?:missing|failed|not received)|paid but|never received|account (?:stolen|hacked)|staff please)\b/i.test(text);
 }

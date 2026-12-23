@@ -158,3 +158,25 @@ test("explicitly disabling assistance never calls Gemini", async () => {
   await ai.handleAiMessage(t.message("Hello"));
   assert.equal(t.requests.length, 0);
 });
+test("a scammer report goes to the AI in scammer mode instead of straight to an owner", async () => {
+  const t = setup("problem");
+  t.ticket.details = { Details: "report scammer" };
+  t.answer = { reply: "Hi! Hola! Bonjour! Which language do you speak?", needs_owner: false };
+  await ai.handleAiMessage(t.message("report scammer"));
+  assert.equal(t.requests.length, 1);
+  assert.match(t.requests[0].config.systemInstruction, /SCAMMER REPORT MODE/);
+  assert.match(t.sends[0].content, /Which language/);
+  assert.equal(t.ticket.details["AI assistance"], undefined);
+});
+test("normal tickets do not get scammer mode", async () => {
+  const t = setup("problem");
+  await ai.handleAiMessage(t.message("How do I change my avatar?"));
+  assert.doesNotMatch(t.requests[0].config.systemInstruction, /SCAMMER REPORT MODE/);
+});
+test("the scammer flow still hands off to an owner when the AI has the evidence", async () => {
+  const t = setup("problem");
+  t.ticket.details = { Details: "report scammer" };
+  t.answer = { reply: "Gracias. Los dueños lo revisarán.", needs_owner: true };
+  await ai.handleAiMessage(t.message("Español. His id is 123456789012345678"));
+  assert.equal(t.ticket.details["AI assistance"], "Owner notified");
+});

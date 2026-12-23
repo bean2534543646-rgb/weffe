@@ -1,11 +1,11 @@
 import { GoogleGenAI, type Content } from "@google/genai";
 import { parseAiReply } from "./ai-policy";
-import { aiConfigured, supportModel, instructions, type SupportTurn } from "./ai-prompt";
+import { aiConfigured, supportModel, instructions, scamInstructions, type SupportTurn } from "./ai-prompt";
 export { aiConfigured, supportModel, type SupportTurn } from "./ai-prompt";
 
 // This is the direct Gemini Developer API, not the paid Replit proxy.
 // Free-tier availability/quotas are controlled by the user's Google project.
-export async function requestSupportAnswer(turns: SupportTurn[]) {
+export async function requestSupportAnswer(turns: SupportTurn[], options: { scamReport?: boolean } = {}) {
   if (!aiConfigured()) throw new Error("Gemini support is not configured");
   const client = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY!,
@@ -29,7 +29,7 @@ export async function requestSupportAnswer(turns: SupportTurn[]) {
     model: supportModel,
     contents,
     config: {
-      systemInstruction: instructions,
+      systemInstruction: options.scamReport ? instructions + scamInstructions : instructions,
       maxOutputTokens: 8192,
       responseMimeType: "application/json",
       responseJsonSchema: {

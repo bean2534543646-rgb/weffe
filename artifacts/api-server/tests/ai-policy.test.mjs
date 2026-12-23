@@ -52,3 +52,12 @@ test("output cannot exceed 50 words or 320 characters", () => {
     assert.ok(text.split(/\s+/).length <= 50);
   }
 });
+test("scam reports are detected and do not trigger an owner handoff on their own", () => {
+  for (const text of ["report scammer", "I was scammed", "this guy is a fraud", "he ripped me off"]) {
+    assert.equal(policy.isScamReport(text), true, text);
+    assert.equal(policy.needsOwnerBeyondScam(text), false, text);
+  }
+  assert.equal(policy.isScamReport("How do I change my avatar?"), false);
+  assert.equal(policy.needsOwnerBeyondScam("I was scammed, I want a refund"), true);
+  assert.equal(policy.needsOwnerBeyondScam("report scammer, owner please"), true);
+});
