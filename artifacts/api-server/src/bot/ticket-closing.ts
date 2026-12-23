@@ -1,7 +1,7 @@
 import { PermissionFlagsBits, type Client, type Guild } from "discord.js";
 import { db, shockTickets, shockSettings, type ShockTicket } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
-import { closedEmbed, noMentions } from "./ui";
+import { noMentions } from "./ui";
 import { textChannel } from "./channels";
 import { botError, getTicket } from "./store";
 import { createTranscript, transcriptFile } from "./transcript";
@@ -64,22 +64,22 @@ export async function closeTicketChannel(request: CloseRequest): Promise<boolean
   try {
     await channel.permissionOverwrites.edit(ticket.userId, { SendMessages: false });
     await ensureIdle?.();
-    const html = await createTranscript(channel, updated);
+    const transcript = await createTranscript(channel);
     let dmSent = false;
     const notifyCustomer = async () => {
       try {
         const user = await client.users.fetch(ticket.userId);
         await user.send({
           ...(automatic ? { content: autoCloseDm } : {}),
-          embeds: [closedEmbed(updated)], files: [transcriptFile(html, channel.id)], allowedMentions: noMentions,
+          files: [transcriptFile(transcript, updated)], allowedMentions: noMentions,
         });
         dmSent = true;
       } catch (error) { botError("transcript DM", error); }
     };
     await deleteArchivedTicket({
-      saveTranscript: () => db.update(shockTickets).set({ transcript: html }).where(eq(shockTickets.id, ticket.id)),
+      saveTranscript: () => db.update(shockTickets).set({ transcript }).where(eq(shockTickets.id, ticket.id)),
       deliverArchive: () => log.send({
-        embeds: [closedEmbed(updated)], files: [transcriptFile(html, channel.id)], allowedMentions: noMentions,
+        files: [transcriptFile(transcript, updated)], allowedMentions: noMentions,
       }),
       // The automatic apology is sent only after successful deletion, never on a failed close.
       notifyCustomer: automatic ? async () => {} : notifyCustomer,
