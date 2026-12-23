@@ -90,17 +90,3 @@ export function ticketEmbed(guild: Guild, ticket: ShockTicket) {
     .addFields(fields)
     .setTimestamp(ticket.createdAt);
 }
-
-export function closedEmbed(ticket: ShockTicket) {
-  return embed("Ticket Closed")
-    .setDescription("Thank you for contacting **Shock Market**.\nYour ticket has been closed.")
-    .addFields(
-      { name: "Client", value: `${display(ticket.username)}\n\`${ticket.userId}\`` },
-      { name: "Category", value: categories[ticket.category as Category]?.label ?? ticket.category },
-      ...Object.entries(ticket.details).map(([key, value]) => ({ name: key, value: detailText(value) || "—" })),
-      { name: "Closed by", value: display(ticket.closedName ?? "Staff") },
-      { name: "Status", value: "Closed" },
-      { name: "Ticket ID", value: ticket.channelId ?? ticket.id },
-      { name: "Reason", value: detailText(ticket.closeReason ?? "Closed") },
-    ).setTimestamp(ticket.closedAt ?? new Date());
-}

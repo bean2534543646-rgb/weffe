@@ -48,9 +48,10 @@ export async function slashCommand(i: ChatInputCommandInteraction) {
     if (!isStaff(member) && member.id !== ticket.userId) throw new Error("You cannot download this ticket.");
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     const channel = await textChannel(i.guild, i.channelId);
-    const saved = ticket.status === "closed" ? ticket.transcript : null;
-    const html = saved ?? await createTranscript(channel, { ...ticket, closedName: "Not closed", closeReason: "Live transcript" });
-    return i.editReply({ content: saved ? "Saved ticket transcript." : "Current ticket transcript.", files: [transcriptFile(html, channel.id)] });
+    // Transcripts saved by older versions are HTML; rebuild those from the channel.
+    const saved = ticket.status === "closed" && !ticket.transcript?.startsWith("<!doctype") ? ticket.transcript : null;
+    const transcript = saved ?? await createTranscript(channel);
+    return i.editReply({ content: saved ? "Saved ticket transcript." : "Current ticket transcript.", files: [transcriptFile(transcript, ticket)] });
   }
   const member = await owner(i);
   if (i.commandName === "say") {

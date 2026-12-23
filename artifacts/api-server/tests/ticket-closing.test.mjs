@@ -22,14 +22,14 @@ const mocks = {
     };`,
   "./store": `export const getTicket=async()=>structuredClone(globalThis.__closeTest.ticket);
     export const botError=()=>{};`,
-  "./ui": `export const noMentions={parse:[]};export const closedEmbed=()=>({title:"Ticket closed"});`,
+  "./ui": `export const noMentions={parse:[]};`,
   "./channels": `export const textChannel=async(guild,id)=>id==="log" ? globalThis.__closeTest.log : globalThis.__closeTest.channel;`,
   "./transcript": `export const createTranscript=async()=>{
       const t=globalThis.__closeTest;t.calls.push("snapshot");
       if(t.abortDuringSnapshot)t.controller.abort();
       if(t.snapshotFailure)throw new Error("snapshot failed");
-      return "<html>transcript</html>";
-    };export const transcriptFile=()=>({name:"transcript.html"});`,
+      return "Jane: hello";
+    };export const transcriptFile=()=>({name:"transcript.txt"});`,
 };
 const result = await build({
   entryPoints: [new URL("../src/bot/ticket-closing.ts", import.meta.url).pathname],
